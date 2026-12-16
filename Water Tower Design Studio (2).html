@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Water Tower Design Studio</title>
+<meta name="claude:search" content="A 3D design studio for students to build a model water tower from simple shapes on a gridded floor with shadows. Each part gets a recycled material, a label, notes and real-world measurements in cm or inches, plus a ruler tool. Like a simple CAD sketch tool for classrooms.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f7fb;--pn:#fff;--ink:#1d2733;--mu:#5b6b7c;--ln:#d5dde6;--ac:#2377c9;--acx:#fff;--in:#f4f7fb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--pn:#1d2631;--ink:#e8eef5;--mu:#9fb0c1;--ln:#33414f;--ac:#5aa8f0;--acx:#0d1620;--in:#141a22}}
+:root[data-theme="dark"]{--bg:#141a22;--pn:#1d2631;--ink:#e8eef5;--mu:#9fb0c1;--ln:#33414f;--ac:#5aa8f0;--acx:#0d1620;--in:#141a22}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+main{flex:1;display:flex;min-height:0}
+#view{flex:1;position:relative;min-width:0;overflow:hidden}
+#view canvas{display:block;touch-action:none}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#fffde7;color:#222;border:1px solid #b9a94a;border-radius:6px;padding:1px 6px;font-size:12px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.tag.meas{background:#ffebee;border-color:#e53935;font-weight:600;display:none}
+#err{display:none;position:absolute;z-index:5;left:12px;right:12px;top:12px;background:#ffebee;color:#7f1d1d;border:1px solid #e53935;border-radius:8px;padding:10px 12px;font-size:13px}
+#hint{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;pointer-events:none}
+aside{width:310px;background:var(--pn);border-left:1px solid var(--ln);padding:10px;overflow-y:auto}
+h2{font-size:13px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+h2:first-child{margin-top:0}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--ln);border-radius:6px;padding:5px 8px}
+button{cursor:pointer;background:var(--pn)}button:hover{border-color:var(--ac)}
+button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+label{display:block;font-size:12px;color:var(--mu);margin:6px 0 2px}
+input[type=text],select,textarea{width:100%}textarea{resize:vertical;min-height:54px}
+input[type=range]{width:100%;padding:0}
+.dim{display:grid;grid-template-columns:78px 1fr 66px;gap:6px;align-items:center;margin-bottom:4px}
+.dim span{font-size:12px;color:var(--mu)}.dim input[type=number]{width:66px;padding:3px 4px}
+fieldset{border:0;padding:0;margin:0}fieldset:disabled{opacity:.45}
+#list{list-style:none;padding:0;margin:0}
+#list li{border:1px solid var(--ln);border-radius:6px;padding:4px 8px;margin-bottom:4px;cursor:pointer;font-size:13px}
+#list li.on{border:2px solid #ffb300;background:var(--in)}
+#list small{display:block;color:var(--mu)}
+@media (max-width:760px){main{flex-direction:column}#view{flex:none;height:48%}aside{width:100%;border-left:0;border-top:1px solid var(--ln);flex:1}}
+</style></head>
+<body>
+<header><h1>💧 Water Tower Design Studio</h1>
+<input type="text" id="title" placeholder="Design name / student name" style="flex:1;min-width:150px;max-width:300px">
+<select id="unit" style="width:auto" title="Measurement units"><option value="cm">cm</option><option value="in">inches</option></select>
+<button id="meas">📏 Measure</button>
+<label style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="showTags" checked> Labels</label>
+<span id="gnote" style="color:var(--mu);font-size:12px"></span></header>
+<main>
+<div id="view"><div id="err"></div><div id="tags"><div class="tag meas" id="mtag"></div></div><div id="hint"></div></div>
+<aside>
+<h2>1. Add a part</h2>
+<div class="row" id="adders"></div>
+<small style="color:var(--mu)">New parts appear at the front edge of the floor. Drag them into place.</small>
+<h2>2. Edit selected part</h2>
+<fieldset id="ed" disabled>
+<label for="mat">Recycled material</label><select id="mat"></select>
+<label for="lab">What is it made from? (label)</label><input type="text" id="lab" placeholder="e.g. 2-liter soda bottle">
+<label for="note">Notes on this part</label><textarea id="note" placeholder="Why did you choose this? How is it attached?"></textarea>
+<label>Size (type a number or use the slider)</label><div id="dims"></div>
+<label for="rot">Turn</label><input type="range" id="rot" min="0" max="360" step="5">
+<div class="row" style="margin-top:8px"><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+</fieldset>
+<h2>Design notes</h2>
+<textarea id="gnotes" placeholder="Overall plan, how the water gets to the tank, what you would change..."></textarea>
+<h2>Parts list</h2><ul id="list"></ul>
+<div class="row"><button id="ex">Load example</button><button id="clr">Clear all</button></div>
+<small style="color:var(--mu)">Your work saves automatically in this browser.</small>
+</aside></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>
+const $=id=>document.getElementById(id);
+function main(){
+const MATS={'Plastic bottle':0x7fc8f8,'Cardboard':0xc49a6c,'Tin can':0xb0b7bf,'Paper / newspaper':0xf1ead8,'Bottle caps':0xe4572e,'Foam':0xf4d35e,'Egg carton':0xd9c5a0,'Fabric / string':0x9bd48b,'Other':0x9b8bd4};
+const G={Box:()=>new THREE.BoxGeometry(1,1,1),Cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,32),Tube:()=>new THREE.CylinderGeometry(.5,.5,1,32,1,true),Cone:()=>new THREE.ConeGeometry(.5,1,32),Sphere:()=>new THREE.SphereGeometry(.5,32,20)};
+const DEF={Box:[2,2,2],Cylinder:[2,3,2],Tube:[1.5,4,1.5],Cone:[3,2,3],Sphere:[3,3,3]};
+// 1 scene unit = 1 grid square = 5 cm
+const F=()=>$('unit').value==='cm'?5:5/2.54;
+const fmt=u=>(u*F()).toFixed(1)+' '+$('unit').value.replace('in','in');
+$('mat').innerHTML=Object.keys(MATS).map(k=>`<option>${k}</option>`).join('');
+for(const t in G){const b=document.createElement('button');b.textContent='+ '+t;b.onclick=()=>addPart(t,{s:DEF[t].slice()});$('adders').appendChild(b)}
+
+const wrap=$('view'),scene=new THREE.Scene();scene.background=new THREE.Color(0xdff0fb);
+const cam=new THREE.PerspectiveCamera(50,1,.1,300);cam.position.set(14,11,17);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.shadowMap.enabled=true;wrap.insertBefore(ren.domElement,wrap.firstChild);
+const ctl={target:new THREE.Vector3(0,3,0),th:.69,ph:1.22,r:23.4,update(){const q=Math.sin(this.ph);cam.position.set(this.target.x+this.r*q*Math.sin(this.th),this.target.y+this.r*Math.cos(this.ph),this.target.z+this.r*q*Math.cos(this.th));cam.lookAt(this.target)}};
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.8));
+const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(10,18,8);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+Object.assign(dl.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:60});scene.add(dl);
+const around=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0xa9c4d8}));around.rotation.x=-Math.PI/2;around.position.y=-.52;scene.add(around);
+const slab=new THREE.Mesh(new THREE.BoxGeometry(24,.5,24),new THREE.MeshLambertMaterial({color:0xd9c7a3}));slab.position.y=-.25;slab.receiveShadow=true;scene.add(slab);
+const grid=new THREE.GridHelper(24,24,0x6b5b3a,0xa8966f);grid.position.y=.01;scene.add(grid);
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(wrap);size();
+
+let parts=[],sel=null;
+const fixY=m=>m.position.y=m.userData.base+m.scale.y/2;
+function addPart(type,d={}){
+  const mat=d.mat||'Cardboard',i=parts.length;
+  const m=new THREE.Mesh(G[type](),new THREE.MeshLambertMaterial({color:MATS[mat],side:type==='Tube'?THREE.DoubleSide:THREE.FrontSide}));
+  m.castShadow=m.receiveShadow=true;
+  m.scale.set(...(d.s||DEF[type]));
+  m.userData={type,mat,label:d.label||'',note:d.note||'',base:d.base||0};
+  m.position.set(d.x!==undefined?d.x:((i%5)-2)*4,0,d.z!==undefined?d.z:9-Math.floor(i/5)*3.5);m.rotation.y=d.ry||0;fixY(m);
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xffb300,depthTest:false}));
+  ed.visible=false;ed.renderOrder=5;m.add(ed);m.userData.ed=ed;
+  scene.add(m);
+  const el=document.createElement('div');el.className='tag';$('tags').appendChild(el);m.userData.el=el;
+  parts.push(m);select(m);save();return m}
+function select(m){
+  if(sel){sel.material.emissive.setHex(0);sel.userData.ed.visible=false}
+  sel=m;$('ed').disabled=!m;
+  if(m){m.material.emissive.setHex(0x2a4a6a);m.userData.ed.visible=true;const u=m.userData;
+    $('mat').value=u.mat;$('lab').value=u.label;$('note').value=u.note;$('rot').value=(m.rotation.y*180/Math.PI%360+360)%360;syncDims()}
+  renderList()}
+const tagText=m=>{const u=m.userData;return u.label?u.mat+' · '+u.label:u.mat};
+function renderList(){
+  const ul=$('list');ul.innerHTML='';
+  parts.forEach((m,i)=>{const li=document.createElement('li');if(m===sel)li.className='on';
+    li.textContent=(i+1)+'. '+m.userData.type+' – '+tagText(m);
+    if(m.userData.note){const s=document.createElement('small');s.textContent=m.userData.note.slice(0,80);li.appendChild(s)}
+    li.onclick=()=>select(m);ul.appendChild(li)})}
+function upd(){if(!sel)return;const u=sel.userData;
+  u.mat=$('mat').value;sel.material.color.setHex(MATS[u.mat]);u.label=$('lab').value;u.note=$('note').value;sel.rotation.y=$('rot').value*Math.PI/180;save()}
+['mat','lab','note','rot'].forEach(id=>$(id).addEventListener('input',upd));
+
+const DIMS=[['sx','Width'],['sy','Height'],['sz','Depth'],['lift','Lift off floor']];
+DIMS.forEach(([k,n])=>{const d=document.createElement('div');d.className='dim';
+  d.innerHTML=`<span>${n}</span><input type="range" id="${k}_r" step="any"><input type="number" id="${k}_n" step="any" min="0">`;$('dims').appendChild(d);
+  ['_r','_n'].forEach(s=>$(k+s).addEventListener('input',e=>setDim(k,parseFloat(e.target.value))))});
+const getU=k=>k==='lift'?sel.userData.base:sel.scale[k[1]];
+function setDim(k,v){if(!sel||isNaN(v))return;const u=Math.max(k==='lift'?0:.1,v/F());
+  if(k==='lift')sel.userData.base=u;else sel.scale[k[1]]=u;fixY(sel);syncDims();save()}
+function syncDims(){if(!sel)return;const f=F();
+  DIMS.forEach(([k])=>{const r=$(k+'_r'),n=$(k+'_n'),u=getU(k);
+    r.min=k==='lift'?0:.1*f;r.max=16*f;if(r!==document.activeElement)r.value=u*f;
+    if(n!==document.activeElement)n.value=(u*f).toFixed(1)})}
+function note(){$('gnote').textContent='1 grid square = '+($('unit').value==='cm'?'5 cm':'about 2 in')}
+$('unit').addEventListener('change',()=>{syncDims();note();save()});note();
+$('dup').onclick=()=>{if(!sel)return;const u=sel.userData;addPart(u.type,{mat:u.mat,label:u.label,note:u.note,base:u.base,x:sel.position.x+.8,z:sel.position.z+.8,ry:sel.rotation.y,s:sel.scale.toArray()})};
+function remove(m){scene.remove(m);m.geometry.dispose();m.userData.el.remove();parts=parts.filter(p=>p!==m)}
+$('del').onclick=()=>{if(!sel)return;const m=sel;sel=null;remove(m);select(null);save()};
+let ct;$('clr').onclick=e=>{const b=e.target;if(b.dataset.arm){[...parts].forEach(remove);select(null);save();b.textContent='Clear all';delete b.dataset.arm;return}
+  b.dataset.arm=1;b.textContent='Click again to clear';clearTimeout(ct);ct=setTimeout(()=>{b.textContent='Clear all';delete b.dataset.arm},3000)};
+$('ex').onclick=()=>{[...parts].forEach(remove);
+  [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(([x,z])=>addPart('Cylinder',{mat:'Cardboard',label:'paper towel tube leg',x,z,s:[.6,6,.6]}));
+  addPart('Cylinder',{mat:'Plastic bottle',label:'big juice jug (the tank)',base:6,s:[5,4,5],note:'Holds the water. Sits on top of the four legs.'});
+  addPart('Cone',{mat:'Paper / newspaper',label:'rolled paper roof',base:10,s:[5.6,2,5.6]});
+  $('title').value='Example tower';select(null);save()};
+
+// ---- picking, dragging, measuring
+const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),pt=new THREE.Vector3(),off=new THREE.Vector3();
+let drag=false,meas=false,mp=[],mObjs=[],down=null;
+const cv=ren.domElement;
+function ndc(e){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam)}
+function hint(){$('hint').textContent=meas?'Measure: click two points on the floor or on parts':'Click a part to select · drag it to move · drag empty space to rotate · scroll to zoom'}hint();
+function clearMeas(){mObjs.forEach(o=>scene.remove(o));mObjs=[];mp=[];$('mtag').style.display='none'}
+function pick(e){ndc(e);const h=ray.intersectObjects([...parts,slab],false)[0];if(!h)return;
+  if(mp.length>=2)clearMeas();mp.push(h.point.clone());
+  const s=new THREE.Mesh(new THREE.SphereGeometry(.15,12,8),new THREE.MeshBasicMaterial({color:0xe53935,depthTest:false}));s.position.copy(h.point);s.renderOrder=9;scene.add(s);mObjs.push(s);
+  if(mp.length===2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mp),new THREE.LineBasicMaterial({color:0xe53935,depthTest:false}));l.renderOrder=9;scene.add(l);mObjs.push(l)}}
+$('meas').onclick=()=>{meas=!meas;$('meas').classList.toggle('on',meas);if(!meas)clearMeas();hint()};
+const ptrs=new Map();let pinch=0;
+const cl=x=>Math.max(-11.5,Math.min(11.5,x));
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});down={x:e.clientX,y:e.clientY};
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);drag=false;return}
+  if(meas)return;ndc(e);const h=ray.intersectObjects(parts,false)[0];if(!h)return;
+  select(h.object);pl.constant=-h.object.position.y;ray.ray.intersectPlane(pl,pt);off.copy(h.object.position).sub(pt);drag=true});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)ctl.r=Math.max(4,Math.min(60,ctl.r*pinch/d));pinch=d;return}
+  if(drag&&sel){ndc(e);if(ray.ray.intersectPlane(pl,pt)){sel.position.x=cl(pt.x+off.x);sel.position.z=cl(pt.z+off.z)}return}
+  ctl.th-=dx*.008;ctl.ph=Math.max(.05,Math.min(Math.PI/2.02,ctl.ph-dy*.008))});
+cv.addEventListener('pointerup',e=>{
+  if(meas&&down&&ptrs.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)pick(e);
+  ptrs.delete(e.pointerId);if(!ptrs.size){down=null;pinch=0}if(drag){drag=false;save()}});
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=false});
+cv.addEventListener('wheel',e=>{e.preventDefault();ctl.r=Math.max(4,Math.min(60,ctl.r*Math.exp(e.deltaY*.001)))},{passive:false});
+
+const v=new THREE.Vector3();
+function place(el,p,w,h,up){v.copy(p).project(cam);if(v.z>1){el.style.display='none';return}
+  el.style.display='block';el.style.left=(v.x*.5+.5)*w+'px';el.style.top=(-v.y*.5+.5)*h+'px'}
+(function loop(){requestAnimationFrame(loop);ctl.update();ren.render(scene,cam);
+  const w=wrap.clientWidth,h=wrap.clientHeight,on=$('showTags').checked;
+  parts.forEach(m=>{const el=m.userData.el;
+    if(!on){el.style.display='none';return}
+    el.textContent=tagText(m);place(el,new THREE.Vector3(m.position.x,m.position.y+m.scale.y/2+.15,m.position.z),w,h)});
+  if(mp.length===2){const t=$('mtag');t.textContent='↔ '+fmt(mp[0].distanceTo(mp[1]));place(t,mp[0].clone().add(mp[1]).multiplyScalar(.5),w,h)}})();
+
+function save(){renderList();try{localStorage.setItem('wtStudio2',JSON.stringify({t:$('title').value,n:$('gnotes').value,u:$('unit').value,p:parts.map(m=>{const u=m.userData;return{type:u.type,mat:u.mat,label:u.label,note:u.note,base:u.base,x:m.position.x,z:m.position.z,ry:m.rotation.y,s:m.scale.toArray()}})}))}catch(e){}}
+['title','gnotes'].forEach(id=>$(id).addEventListener('input',save));
+try{const d=JSON.parse(localStorage.getItem('wtStudio2')||'null');if(d){$('title').value=d.t||'';$('gnotes').value=d.n||'';$('unit').value=d.u||'cm';note();d.p.forEach(p=>addPart(p.type,p));select(null)}}catch(e){}
+}
+function showErr(m){const e=$('err');e.style.display='block';e.textContent=m}
+window.addEventListener('error',e=>showErr('Something went wrong: '+e.message));
+try{if(!window.THREE)throw new Error("The 3D library could not load. Your network may be blocking cdnjs.cloudflare.com and cdn.jsdelivr.net. Ask your IT team to allow one of them.");main()}
+catch(e){showErr(/webgl/i.test(e.message)?"Your browser could not start 3D graphics (WebGL). Try Chrome or Edge with hardware acceleration turned on.":e.message)}
+</script></body></html>

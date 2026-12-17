@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab safety inspector</title>
+<meta name="claude:search" content="A 3D science classroom that students rotate and zoom to hunt for lab safety hazards. Each scenario hides six unsafe behaviors, such as running, loose hair near a flame, or eating at the bench; students tap a hazard, pick the lab rule it breaks, and get told whether they're right and why. Low-poly dollhouse-style classroom with lab benches, Bunsen burners, sinks and speech bubbles. Also known as a lab safety spot-the-hazard game or safety scavenger hunt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0f1722);--ink:light-dark(#14202e,#e8eef6);--soft:light-dark(#4a5a6c,#a9b7c7);--card:light-dark(#ffffff,#18222f);--line:light-dark(#d3dbe6,#2e3b4c);--blue:#1f4fb5;--org:#ff6a2b;--ok:light-dark(#157a40,#4cc77f);--bad:light-dark(#c62828,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,Verdana,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-size:clamp(20px,3vw,30px);line-height:1.05;margin:0;font-weight:700;margin-right:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:rgba(255,255,255,.14);color:#fff;border:2px solid transparent;border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600;font-size:14px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--blue)}
+.tabs button .ck{color:#7ff0a8;margin-left:4px}
+.tabs button[aria-pressed=true] .ck{color:var(--ok)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600;font-size:14px}
+.btn.org{background:var(--org);color:#fff}
+#stage{position:relative;flex:1;overflow:hidden;background:#dce6f2}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#14202e;font-weight:600}
+#panel{position:absolute;top:14px;right:14px;width:min(370px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;background:var(--card);border-radius:16px;padding:18px 18px 16px;box-shadow:0 12px 34px rgba(10,20,40,.22)}
+#panel h2{font-size:22px;line-height:1.15;margin:0 0 6px}
+#panel p{margin:0 0 10px}
+.eyebrow{font-size:14px;color:var(--soft);margin:0 0 4px;font-weight:600}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 12px}
+.bar i{display:block;height:100%;background:var(--org);border-radius:99px;transition:width .4s}
+.choices{display:grid;gap:8px;margin:10px 0}
+.choices button{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;font-size:15px;line-height:1.35}
+.choices button:hover:not(:disabled){border-color:var(--org)}
+.choices button:disabled{cursor:default}
+.choices .no{border-color:var(--bad);opacity:.55;text-decoration:line-through}
+.num{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:700}
+.verdict{font-size:24px;font-weight:700;margin:0 0 6px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
+.rule{display:flex;gap:10px;align-items:flex-start;background:light-dark(#fff3ec,#2a1d16);border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-weight:600}
+.note{font-size:15px;border-left:4px solid var(--bad);padding:6px 10px;margin:8px 0;background:light-dark(#fdeeee,#2a1618);border-radius:0 8px 8px 0}
+.hint{font-size:15px;border-left:4px solid var(--org);padding:6px 10px;margin:8px 0;background:light-dark(#fff3ec,#2a1d16);border-radius:0 8px 8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row .btn{border:2px solid var(--blue)}
+.row .btn.org{border-color:var(--org)}
+ul.found{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px;font-size:15px}
+ul.found li{display:flex;gap:8px;align-items:center}
+ul.found b{color:var(--ok)}
+.muted{color:var(--soft);font-size:14px}
+#help{position:absolute;left:14px;bottom:12px;background:rgba(20,32,46,.78);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;max-width:calc(100% - 420px)}
+#rules{position:fixed;inset:0;background:rgba(8,14,24,.55);display:none;place-items:center;padding:16px;z-index:5}
+#rules.on{display:grid}
+#rules .card{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+#rules h2{margin:0 0 10px;font-size:24px}
+#rules ol{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
+#rules li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.tag{font-size:12px;font-weight:600;background:var(--org);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+@media(max-width:720px){
+ #panel{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:50%;padding:14px}
+ #panel h2{font-size:19px}
+ #help{display:none}
+ header{padding:8px 10px;gap:6px 8px}
+ h1{font-size:19px;flex-basis:100%}
+ .nm{display:none}
+ .tabs button{min-width:44px;padding:6px 12px}
+ .btn{padding:6px 11px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>Lab safety inspector</h1>
+ <nav class="tabs" id="tabs" aria-label="Scenarios"></nav>
+ <div class="tools">
+  <button class="btn org" id="hintBtn">Hint</button>
+  <button class="btn" id="rulesBtn">Lab rules</button>
+  <button class="btn" id="viewBtn">Reset view</button>
+ </div>
+</header>
+<main id="stage">
+ <div id="msg">Setting up the lab…</div>
+ <aside id="panel" aria-live="polite"></aside>
+ <div id="help">Drag to rotate · scroll or pinch to zoom · right-drag to slide · click anything unsafe</div>
+</main>
+<div id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+ <div class="card">
+  <h2 id="rulesTitle">Our lab rules</h2>
+  <ol id="rulesList"></ol>
+  <button class="btn org" id="rulesClose">Close</button>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- Rules: 1–9 from class notes, 10–16 added ---------- */
+const RULES={
+ 1:'Act responsibly — no running or skipping.',
+ 2:'Follow all written and verbal instructions carefully.',
+ 3:'Keep your work area neat and clean up at the end of the lab.',
+ 4:'Do not touch any equipment until you are told.',
+ 5:'No eating or drinking in the lab.',
+ 6:'Only do the experiment on your sheet — don\'t make up your own.',
+ 7:'Keep your hands to yourself — no horseplay.',
+ 8:'Keep the aisles clear and push in your chair.',
+ 9:'Report any accident or injury to the teacher right away.',
+ 10:'Wear safety goggles whenever you work with chemicals, heat or glass.',
+ 11:'Tie back long hair and loose clothing.',
+ 12:'Never leave a flame or hot plate unattended.',
+ 13:'Waft — never smell or taste chemicals directly.',
+ 14:'Keep water away from electrical cords and outlets.',
+ 15:'Tell the teacher about spills and broken glass — never pick up broken glass.',
+ 16:'Point heated test tubes away from yourself and others.'
+};
+const ADDED=[10,11,12,13,14,15,16];
+const IDS=Object.keys(RULES).map(Number);
+
+/* ---------- three.js setup ---------- */
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#dce6f2');
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+const HOME=new THREE.Vector3(7.4,6.6,9.4),HOMET=new THREE.Vector3(1.1,.6,.4);
+camera.position.copy(HOME);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.copy(HOMET);
+controls.enableDamping=true;controls.dampingFactor=.08;
+controls.maxPolarAngle=1.45;controls.minDistance=2.5;controls.maxDistance=26;
+
+scene.add(new THREE.HemisphereLight('#ffffff','#b9ab92',.62));
+scene.add(new THREE.AmbientLight('#ffffff',.18));
+const sun=new THREE.DirectionalLight('#fff4e2',.72);
+sun.position.set(6,13,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});
+sun.shadow.bias=-.0006;
+scene.add(sun);
+
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ renderer.setSize(w,h,false);camera.aspect=w/h;
+ camera.fov=w<720?58:45;camera.updateProjectionMatrix();
+}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+/* ---------- helpers ---------- */
+const mats={};
+function M(c,o){const k=c+(o?JSON.stringify(o):'');return mats[k]||(mats[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75,flatShading:true},o||{})))}
+const GLASS=M('#dff3ff',{transparent:true,opacity:.35,roughness:.1});
+function mesh(geo,c,x=0,y=0,z=0){const m=new THREE.Mesh(geo,typeof c==='string'?M(c):c);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
+const box=(w,h,d,c,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);
+const cyl=(rt,rb,h,c,x,y,z,s=16,open=false)=>mesh(new THREE.CylinderGeometry(rt,rb,h,s,1,open),c,x,y,z);
+const sph=(r,c,x,y,z)=>mesh(new THREE.SphereGeometry(r,14,10),c,x,y,z);
+function grp(x=0,y=0,z=0,ry=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;return g}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function plane(w,h,t,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.9}));m.position.set(x,y,z);return m}
+function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+const FONT='Lexend, Verdana, sans-serif';
+const TOP=.935; // bench top surface
+const BEN=[[-4.2,-1.5],[0,-1.5],[4.2,-1.5],[-4.2,2.5],[0,2.5],[4.2,2.5]];
+const flames=[];
+
+/* ---------- lab equipment ---------- */
+function burner(x,y,z,lit=true){
+ const g=grp(x,y,z);
+ g.add(cyl(.09,.11,.03,'#4b5563',0,.015,0));
+ g.add(cyl(.026,.026,.22,'#9ca3af',0,.14,0));
+ g.add(cyl(.012,.012,.25,'#e87b2a',.12,.02,0,6)).children;
+ g.children[2].rotation.z=Math.PI/2;
+ if(lit){
+  const f=grp(0,.25,0);
+  const o=new THREE.Mesh(new THREE.ConeGeometry(.065,.26,10),new THREE.MeshBasicMaterial({color:'#ff9a2e',transparent:true,opacity:.85}));o.position.y=.13;
+  const i=new THREE.Mesh(new THREE.ConeGeometry(.028,.1,10),new THREE.MeshBasicMaterial({color:'#3d8bff'}));i.position.y=.05;
+  f.add(o,i);g.add(f);flames.push(f);
+ }
+ return g;
+}
+function beaker(c='#7cc6fe',h=.16,r=.07){
+ const g=new THREE.Group();
+ const gl=cyl(r,r*.95,h,GLASS,0,h/2,0,16,true);gl.castShadow=false;g.add(gl);
+ g.add(cyl(r*.9,r*.86,h*.55,M(c,{transparent:true,opacity:.85}),0,h*.28,0));
+ return g;
+}
+function flask(c='#f72585'){
+ const g=new THREE.Group();
+ const b=mesh(new THREE.ConeGeometry(.1,.17,14,1,true),GLASS,0,.085,0);b.castShadow=false;g.add(b);
+ g.add(mesh(new THREE.ConeGeometry(.085,.09,14),M(c,{transparent:true,opacity:.85}),0,.045,0));
+ g.add(cyl(.025,.025,.09,GLASS,0,.21,0,10,true));
+ return g;
+}
+function bottle(c){const g=new THREE.Group();g.add(cyl(.045,.045,.15,M(c,{transparent:true,opacity:.9}),0,.075,0));g.add(cyl(.02,.02,.04,'#333',0,.17,0,8));return g}
+function testTube(c='#ff4d6d'){const g=new THREE.Group();const t=cyl(.02,.02,.18,GLASS,0,.09,0,10,true);t.castShadow=false;g.add(t);g.add(cyl(.017,.017,.08,M(c),0,.04,0,10));return g}
+function stand(x,z,withBeaker=true,c){
+ const g=grp(x,TOP,z);
+ g.add(box(.2,.015,.14,'#374151',-.12,.008,0));
+ g.add(cyl(.01,.01,.62,'#9ca3af',-.18,.31,0,6));
+ const ring=mesh(new THREE.TorusGeometry(.08,.01,6,16),'#6b7280',0,.38,0);ring.rotation.x=Math.PI/2;g.add(ring);
+ g.add(box(.2,.008,.2,'#9ca3af',0,.39,0));
+ if(withBeaker){const b=beaker(c||'#9be7ff');b.position.y=.395;g.add(b)}
+ return g;
+}
+function paper(x,y,z,r=0,c='#ffffff'){const p=box(.22,.004,.3,c,x,y,z);p.rotation.y=r;return p}
+function stool(x,z,r=0){
+ const g=grp(x,0,z,r);
+ g.add(cyl(.19,.19,.05,'#1f2937',0,.63,0,16));
+ g.add(cyl(.025,.025,.6,'#9ca3af',0,.32,0,8));
+ g.add(cyl(.17,.17,.03,'#6b7280',0,.015,0,16));
+ return g;
+}
+function bubble(text,w){
+ const fs=38,pad=26,maxW=w||520;
+ const m=document.createElement('canvas').getContext('2d');m.font=`600 ${fs}px ${FONT}`;
+ const lines=[];let l='';
+ for(const wd of text.split(' ')){const t=l?l+' '+wd:wd;if(m.measureText(t).width>maxW&&l){lines.push(l);l=wd}else l=t}
+ lines.push(l);
+ const tw=Math.max(...lines.map(s=>m.measureText(s).width));
+ const W=Math.ceil(tw+pad*2),H=Math.ceil(lines.length*fs*1.25+pad*2);
+ const t=tex(W+8,H+34,(x)=>{
+  x.lineWidth=5;x.strokeStyle='#14202e';x.fillStyle='#fff';
+  rrect(x,4,4,W,H,26);x.fill();x.stroke();
+  x.beginPath();x.moveTo(W/2-18,H+2);x.lineTo(W/2,H+30);x.lineTo(W/2+14,H+2);x.fill();x.stroke();
+  x.fillRect(W/2-20,H-6,38,9);
+  x.fillStyle='#14202e';x.font=`600 ${fs}px ${FONT}`;x.textBaseline='top';
+  lines.forEach((s,i)=>x.fillText(s,4+pad,4+pad+i*fs*1.25));
+ });
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+ const k=.0038;s.scale.set((W+8)*k,(H+34)*k,1);s.center.set(.5,0);s.renderOrder=20;
+ return s;
+}
+
+/* ---------- people ---------- */
+const SKIN=['#f1c27d','#c68642','#8d5524','#e0ac69','#ffdbac','#a0662f'];
+function person(o={}){
+ const g=new THREE.Group(),skin=o.skin||'#e0ac69',shirt=o.shirt||'#3a7bd5',pants=o.pants||'#2d3142',hair=o.hair||'#2b1a10';
+ const legs=[],arms=[];
+ for(const s of[-1,1]){const p=grp(s*.1,.72,0);p.add(box(.15,.66,.17,pants,0,-.33,0));p.add(box(.16,.07,.25,o.shoe||'#2a2a2a',0,-.685,.03));g.add(p);legs.push(p)}
+ const body=grp(0,.72,0);g.add(body);
+ body.add(box(.42,.54,.25,shirt,0,.28,0));
+ if(o.coat){body.add(box(.44,.3,.27,shirt,0,-.02,0))}
+ for(const s of[-1,1]){const p=grp(s*.28,.5,0);p.add(box(.12,.42,.13,shirt,0,-.19,0));p.add(sph(.065,skin,0,-.45,0));body.add(p);arms.push(p)}
+ const head=grp(0,.74,0);body.add(head);
+ head.add(sph(.18,skin,0,0,0));
+ const cap=mesh(new THREE.SphereGeometry(.195,16,10,0,Math.PI*2,0,1.45),hair,0,.015,-.02);cap.rotation.x=-.4;head.add(cap);
+ if(o.style==='long'){head.add(box(.34,.5,.09,hair,0,-.19,-.13));for(const s of[-1,1])head.add(box(.06,.44,.13,hair,s*.17,-.18,.03))}
+ if(o.style==='pony'){head.add(sph(.075,hair,0,.03,-.21));head.add(box(.07,.22,.07,hair,0,-.1,-.24))}
+ if(o.goggles){
+  head.add(cyl(.19,.19,.045,'#2f3542',0,.035,0,20,true));
+  head.add(box(.3,.085,.05,M('#6cc9f2',{transparent:true,opacity:.8,roughness:.2}),0,.04,.165));
+ }else{for(const s of[-1,1])head.add(sph(.022,'#111',s*.065,.035,.165))}
+ head.add(box(.07,.015,.02,'#7a3b2e',0,-.07,.17));
+ g.userData={legs,arms,head,body};
+ if(o.s)g.scale.setScalar(o.s);
+ return g;
+}
+function pose(p,{l=0,r=0,lz=0,rz=0,head=0,lean=0}={}){const u=p.userData;u.arms[0].rotation.set(l,0,lz);u.arms[1].rotation.set(r,0,rz);u.head.rotation.x=head;u.body.rotation.x=lean;return p}
+function place(p,x,z,ry=0){p.position.set(x,0,z);p.rotation.y=ry;return p}
+function hold(p,arm,obj,keepUp=true){const a=p.userData.arms[arm];obj.position.set(0,-.5,.02);if(keepUp)obj.rotation.x=-a.rotation.x-p.userData.body.rotation.x;a.add(obj);return obj}
+function teacher(say){
+ return {id:'teacher',safe:true,why:'Mr. Bernal is teaching at the board. Keep looking for students who are breaking a rule.',build(g){
+  const p=place(person({s:1.17,shirt:'#f8fafc',coat:true,pants:'#3d405b',goggles:true,hair:'#1a1a1a',skin:'#c68642'}),2.7,-5.1,-.2);
+  pose(p,{l:-.15,r:-1.5,rz:.25});g.add(p);
+  if(say){const b=bubble(say,440);b.position.set(2.7,2.35,-5.1);g.add(b)}
+ }};
+}
+
+/* ---------- room ---------- */
+const walls=[];
+function wall(x,z,ry,len,n){
+ const g=grp(x,0,z,ry);
+ g.add(box(len,3.2,.14,'#f2ede3',0,1.6,-.07));
+ g.add(box(len,.14,.04,'#8b7d6b',0,.07,.02));
+ scene.add(g);walls.push({g,n:new THREE.Vector3(...n)});return g;
+}
+let board;
+function buildRoom(){
+ const floorT=tex(128,128,(x,w)=>{x.fillStyle='#e9e3d5';x.fillRect(0,0,w,w);x.fillStyle='#d9d1bf';x.fillRect(0,0,64,64);x.fillRect(64,64,64,64);x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=2;x.strokeRect(0,0,64,64);x.strokeRect(64,64,64,64)});
+ floorT.wrapS=floorT.wrapT=THREE.RepeatWrapping;floorT.repeat.set(14,12);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(14,12),new THREE.MeshStandardMaterial({map:floorT,roughness:.9}));
+ fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+ scene.add(box(14.3,.25,12.3,'#8d8577',0,-.126,0));
+
+ // back wall: whiteboard, poster, clock
+ const bw=wall(0,-6,0,14,[0,0,1]);
+ bw.add(box(4.7,1.8,.05,'#9aa3ad',0,1.75,.02));
+ board=plane(4.5,1.6,tex(8,8,()=>{}),0,1.75,.05);bw.add(board);
+ bw.add(box(4.5,.05,.12,'#9aa3ad',0,.93,.08));
+ bw.add(plane(1.4,1.9,tex(420,570,(x,w,h)=>{
+  x.fillStyle='#ffd23f';x.fillRect(0,0,w,h);x.fillStyle='#14202e';x.font=`700 52px ${FONT}`;x.textAlign='center';x.fillText('SAFETY',w/2,70);x.fillText('RULES',w/2,128);
+  x.font=`600 24px ${FONT}`;x.textAlign='left';['1 Walk, don\'t run','2 Follow directions','3 Keep it clean','4 Wait to touch','5 No food or drink','6 Stick to the sheet','7 Hands to yourself','8 Clear aisles','9 Report accidents'].forEach((s,i)=>x.fillText(s,40,190+i*40));
+ }),-4.8,1.75,.03));
+ const clk=plane(.6,.6,tex(128,128,(x)=>{x.fillStyle='#fff';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.lineWidth=6;x.strokeStyle='#14202e';x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(64,64);x.lineTo(64,24);x.moveTo(64,64);x.lineTo(92,74);x.stroke()}),4.6,2.55,.03);
+ clk.material.transparent=true;bw.add(clk);
+ bw.add(plane(1.1,.75,tex(330,225,(x,w,h)=>{x.fillStyle='#1f4fb5';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font=`700 40px ${FONT}`;x.textAlign='center';x.fillText('Goggles',w/2,90);x.fillText('ON!',w/2,150)}),4.6,1.5,.03));
+
+ // left wall: windows
+ const lw=wall(-7,0,Math.PI/2,12,[1,0,0]);
+ for(const wx of[-3.6,0,3.6]){
+  lw.add(box(2.3,1.5,.06,'#f8fafc',wx,1.85,.02));
+  lw.add(box(2.1,1.3,.03,new THREE.MeshBasicMaterial({color:'#bfe3ff'}),wx,1.85,.05));
+  lw.add(box(.05,1.3,.05,'#f8fafc',wx,1.85,.07));lw.add(box(2.1,.05,.05,'#f8fafc',wx,1.85,.07));
+  lw.add(box(2.4,.06,.2,'#f8fafc',wx,1.08,.1));
+ }
+ lw.add(cyl(.12,.1,.2,'#b5651d',3.6,1.21,.12,10));lw.add(sph(.16,'#4c9a2a',3.6,1.4,.12));
+
+ // right wall: door, eye wash, first aid, extinguisher
+ const rw=wall(7,0,-Math.PI/2,12,[-1,0,0]);
+ rw.add(box(1.15,2.25,.06,'#9c6b3f',4.4,1.13,.03));rw.add(sph(.04,'#d4d4d4',4.0,1.1,.08));
+ rw.add(box(.36,.65,.12,'#c62828',3.1,.6,.12));rw.add(cyl(.11,.11,.6,'#d62828',3.1,.55,.2,12));
+ rw.add(plane(.7,.35,tex(210,105,(x,w,h)=>{x.fillStyle='#c62828';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font=`700 26px ${FONT}`;x.textAlign='center';x.fillText('FIRE',w/2,45);x.fillText('EXTINGUISHER',w/2,82)}),3.1,1.15,.05));
+ rw.add(box(.5,.4,.12,'#ffffff',2.2,1.6,.08));rw.add(box(.28,.08,.02,'#d62828',2.2,1.6,.15));rw.add(box(.08,.28,.02,'#d62828',2.2,1.6,.15));
+ rw.add(plane(.9,.45,tex(270,135,(x,w,h)=>{x.fillStyle='#0f8a4a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font=`700 34px ${FONT}`;x.textAlign='center';x.fillText('EYE WASH',w/2,60);x.font=`600 22px ${FONT}`;x.fillText('STATION',w/2,100)}),-4.6,2.15,.04));
+ rw.add(cyl(.2,.12,.12,'#ffd23f',-4.6,1.25,.3,16));rw.add(cyl(.03,.03,1.2,'#9ca3af',-4.6,.62,.25,8));
+
+ // front wall: shelves of glassware
+ const fw=wall(0,6,Math.PI,14,[0,0,-1]);
+ for(const sy of[1.2,1.8,2.4]){
+  fw.add(box(5,.05,.35,'#a47148',0,sy,.18));
+  ['#f72585','#4cc9f0','#ffd23f','#7209b7','#06d6a0','#ff6a2b','#4361ee'].forEach((c,i)=>{const f=i%2?flask(c):beaker(c,.2,.08);f.position.set(-2+i*.66,sy+.03,.18);fw.add(f)});
+ }
+ fw.add(plane(1.6,1.1,tex(480,330,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const cs=['#ffadad','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#bdb2ff'];for(let r=0;r<6;r++)for(let c=0;c<14;c++){if(r<1&&c>0&&c<13)continue;x.fillStyle=cs[(r+c)%7];x.fillRect(12+c*33,40+r*45,30,42)}x.fillStyle='#14202e';x.font=`700 26px ${FONT}`;x.fillText('Periodic table',14,30)}),4.6,1.8,.03));
+
+ // furniture
+ for(const[bx,bz]of BEN){
+  const g=grp(bx,0,bz);
+  g.add(box(2.2,.07,1.0,'#323a45',0,.9,0));
+  for(const sx of[-1,1])for(const sz of[-1,1])g.add(box(.07,.87,.07,'#6b5a48',sx*1.02,.435,sz*.44));
+  g.add(box(2.05,.04,.85,'#b08d68',0,.22,0));
+  g.add(cyl(.025,.025,.12,'#9ca3af',0,.99,0,8));
+  scene.add(g);
+  for(const sx of[-.55,.55])for(const sz of[-1,1])scene.add(stool(bx+sx,bz+sz*.42));
+ }
+ const desk=grp(-3.9,0,-4.7);
+ desk.add(box(1.9,.06,.85,'#8b5e3c',0,.78,0));desk.add(box(.5,.75,.8,'#a47148',-.65,.38,0));desk.add(box(.5,.75,.8,'#a47148',.65,.38,0));
+ desk.add(box(.5,.04,.36,'#14202e',0,.83,0));desk.add(box(.5,.3,.03,'#14202e',0,.98,-.15));
+ desk.add(box(.3,.004,.4,'#fff',.6,.815,.1));
+ scene.add(desk);
+ // sink counter along right wall
+ const ct=grp(6.55,0,-1);
+ ct.add(box(.85,.88,5,'#b08d68',0,.44,0));ct.add(box(.9,.06,5.05,'#323a45',0,.91,0));
+ for(const sz of[-1.2,1.4]){ct.add(box(.5,.02,.6,'#111827',-.02,.945,sz));const fa=cyl(.02,.02,.3,'#cbd5e1',.25,1.08,sz,8);ct.add(fa);ct.add(box(.22,.03,.03,'#cbd5e1',.15,1.22,sz))}
+ scene.add(ct);
+}
+
+function drawBoard(lines){
+ board.material.map=tex(1100,390,(x,w,h)=>{
+  x.fillStyle='#fbfdff';x.fillRect(0,0,w,h);
+  x.fillStyle='#1f4fb5';x.font=`700 60px ${FONT}`;x.fillText(lines[0],40,90);
+  x.fillStyle='#c62828';x.font=`600 44px ${FONT}`;
+  lines.slice(1).forEach((s,i)=>x.fillText(s,40,170+i*66));
+ });
+ board.material.needsUpdate=true;
+}
+
+/* ---------- scenarios ---------- */
+function farSide(i,dx=0){const[b,z]=BEN[i];return[b+dx,z-.8,0,z-.22]}
+function nearSide(i,dx=0){const[b,z]=BEN[i];return[b+dx,z+.8,Math.PI,z+.22]}
+
+const SCEN=[
+{name:'Bunsen burners',title:'Scenario 1 · Bunsen burner day',board:['Today: heating water','Goggles ON before burners','Tie back long hair'],
+ intro:'The class is heating water with Bunsen burners. Six things in this room break a lab rule. Rotate the room, click anything that looks unsafe, then choose the rule it breaks.',
+ items:[
+ {id:'run',rules:[1],label:'Running in the lab',hint:'Watch the aisle by the windows.',
+  why:'Running can cause slips, crashes and spilled chemicals — and someone could bump a lit burner. Always walk in the lab.',
+  build(g){const p=person({shirt:'#e63946',skin:SKIN[1],hair:'#111'});g.add(p);g.userData.p=p},
+  anim(g,t){const p=g.userData.p,u=p.userData,s=Math.sin(t*9)*.8;p.position.set(-6.1,Math.abs(Math.sin(t*9))*.05,.4+Math.sin(t*.8)*4);p.rotation.y=Math.cos(t*.8)>0?0:Math.PI;u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;u.arms[0].rotation.x=-s;u.arms[1].rotation.x=s;u.body.rotation.x=.18}},
+ {id:'hair',rules:[11],label:'Loose hair near a flame',hint:'Look at someone leaning over a flame. What is hanging down?',
+  why:'Long, loose hair can swing into a flame and catch fire in a second. Tie long hair back before you heat anything.',
+  build(g){const[x,z,r,oz]=farSide(0,-.35);const p=place(person({shirt:'#f4a259',style:'long',hair:'#a0522d',goggles:true,skin:SKIN[4]}),x,z,r);pose(p,{l:-.75,r:-.75,head:.35,lean:.38});g.add(p,burner(x,TOP,oz),stand(x+.12,oz))}},
+ {id:'nogog',rules:[10],label:'No safety goggles',hint:'Compare the faces of students who are heating water.',
+  why:'Hot water can splash and glass can crack when heated. Goggles protect your eyes — they can\'t be replaced.',
+  build(g){const[x,z,r,oz]=farSide(1);const p=place(person({shirt:'#43aa8b',skin:SKIN[2],hair:'#1b1b1b'}),x,z,r);pose(p,{l:-.8,r:-.8,head:.25});g.add(p,burner(x,TOP,oz),stand(x+.12,oz))}},
+ {id:'food',rules:[5],label:'Eating and drinking',hint:'Check what is on the bench besides lab equipment.',
+  why:'Food and drinks can pick up chemicals from your hands and the bench. Never eat or drink in the lab.',
+  build(g){const[x,z,r,oz]=farSide(2,.35);const p=place(person({shirt:'#577590',style:'pony',hair:'#111',goggles:true,skin:SKIN[0]}),x,z,r);pose(p,{l:-.7,r:-2.45,head:-.1});
+   hold(p,1,cyl(.035,.035,.12,'#e63946',0,0,0,12));g.add(p);
+   const bag=box(.22,.28,.07,'#f6c90e',x-.5,TOP+.13,oz);bag.rotation.z=.25;g.add(bag);
+   for(let i=0;i<5;i++)g.add(cyl(.03,.03,.01,'#f9dc5c',x-.3+i*.05,TOP+.01,oz+.12-(i%2)*.06,8));
+   g.add(burner(x+.35,TOP,oz,false))}},
+ {id:'bag',rules:[8],label:'Backpack in the aisle',hint:'Look at the floor in the middle aisle.',
+  why:'A backpack in the aisle is a tripping hazard — especially for someone carrying hot or breakable equipment. Store bags out of the way.',
+  build(g){const b=grp(-2.1,0,.45,.5);b.add(box(.4,.46,.24,'#7b2cbf',0,.23,0));b.add(box(.3,.2,.08,'#9d4edd',0,.16,.15));b.add(box(.06,.36,.05,'#3c096c',-.12,.25,-.14));b.add(box(.06,.36,.05,'#3c096c',.12,.25,-.14));g.add(b)}},
+ {id:'flame',rules:[12],label:'Flame left unattended',hint:'Find a lit burner. Who is watching it?',
+  why:'Nobody is watching this burner. An unattended flame can light papers, sleeves or hair. Turn the gas off before you walk away.',
+  build(g){const[x,,,oz]=farSide(5,.45);g.add(burner(x,TOP,oz),paper(x-.4,TOP+.003,oz,.3),stand(x+.12,oz,true,'#c3f0ff'))}},
+ {id:'s1',safe:true,why:'Goggles on, hair tied back, eyes on the flame. This is exactly how heating should look.',
+  build(g){const[x,z,r,oz]=farSide(3);const p=place(person({shirt:'#9b5de5',style:'pony',hair:'#5a3825',goggles:true,skin:SKIN[3]}),x,z,r);pose(p,{l:-.8,r:-.8,head:.25});g.add(p,burner(x,TOP,oz),stand(x+.12,oz))}},
+ {id:'s2',safe:true,why:'This student has goggles on and is recording data on the lab sheet. Nothing unsafe here.',
+  build(g){const[x,z,r,oz]=nearSide(4,.3);const p=place(person({shirt:'#f15bb5',goggles:true,skin:SKIN[5]}),x,z,r);pose(p,{l:-.85,r:-.85,head:.5});g.add(p,paper(x,TOP+.003,oz,0))}},
+ teacher()
+ ]},
+{name:'Mixing solutions',title:'Scenario 2 · Mixing solutions',board:['Today: mixing solutions lab','Follow your lab sheet','Wait until I say GO!'],
+ intro:'The class is about to mix solutions, and Mr. Bernal is still giving directions. Find the six rule-breakers.',
+ items:[
+ {id:'sniff',rules:[13],label:'Smelling a chemical directly',hint:'Someone is holding a beaker very close to their face.',
+  why:'Breathing a chemical straight from the container can burn your nose and lungs. Waft instead: wave a little air toward your nose with your hand.',
+  build(g){const[x,z,r]=farSide(0,-.25);const p=place(person({shirt:'#ff8c42',goggles:true,hair:'#4a2c1a',skin:SKIN[4]}),x,z,r);pose(p,{l:-.4,r:-2.05,head:.35,lean:.12});hold(p,1,beaker('#b5e48c'));g.add(p);
+   const b=bubble('Hmm... what does this smell like?');b.position.set(x,1.9,z);g.add(b)}},
+ {id:'mix',rules:[6,2],label:'Making up an experiment',hint:'Look for a bench with too many bottles — and listen to what the student says.',
+  why:'Mixing chemicals that aren\'t on your lab sheet can make heat, fumes or a mess like this one. Only do the experiment on your sheet.',
+  build(g){const[x,z,r,oz]=farSide(1,.15);const p=place(person({shirt:'#2a9d8f',goggles:true,style:'long',hair:'#111',skin:SKIN[2]}),x,z,r);pose(p,{l:-.7,r:-1.35,head:.3});
+   const bt=hold(p,1,bottle('#f72585'),false);bt.rotation.x=.4;bt.rotation.z=.9;
+   const bk=beaker('#c77dff',.2,.09);bk.position.set(x+.05,TOP,oz);g.add(p,bk);
+   const foam=grp(x+.05,TOP+.2,oz);for(let i=0;i<14;i++){const f=sph(.03+Math.random()*.03,i%3?'#e0aaff':'#ffffff',(Math.random()-.5)*.18,Math.random()*.12,(Math.random()-.5)*.18);foam.add(f)}g.add(foam);g.userData.foam=foam;
+   ['#4cc9f0','#ffd23f','#06d6a0','#ff6a2b','#7209b7'].forEach((c,i)=>{const b=bottle(c);b.position.set(x-.75+i*.13,TOP,oz+.05);g.add(b)});
+   const b=bubble('Let\'s mix ALL of them and see what happens!');b.position.set(x,1.9,z);g.add(b)},
+  anim(g,t){g.userData.foam.position.y=TOP+.2+Math.abs(Math.sin(t*3))*.03}},
+ {id:'play',rules:[7],label:'Horseplay with glassware',hint:'Check the middle aisle on the right side of the room.',
+  why:'Swinging glassware around can break it, splash chemicals and cut someone. Keep your hands to yourself — no horseplay.',
+  build(g){const a=place(person({shirt:'#ef476f',skin:SKIN[0],hair:'#6f4518'}),1.7,.45,Math.PI/2),b=place(person({shirt:'#118ab2',skin:SKIN[1],style:'pony',hair:'#111'}),2.55,.45,-Math.PI/2);
+   for(const p of[a,b]){pose(p,{l:-.3,r:-1.8});const tt=hold(p,1,testTube('#ffd23f'),false);tt.rotation.x=0}
+   g.add(a,b);g.userData.pp=[a,b]},
+  anim(g,t){g.userData.pp.forEach((p,i)=>{p.userData.arms[1].rotation.x=-1.8+Math.sin(t*6+i*2)*.6;p.userData.arms[1].rotation.z=Math.cos(t*6+i*2)*.3})}},
+ {id:'glass',rules:[15,9],label:'Picking up broken glass',hint:'Look on the floor near the right front bench.',
+  why:'Broken glass cuts skin easily. Never pick it up with your hands — tell the teacher so it can be swept up safely.',
+  build(g){const p=place(person({shirt:'#ffb703',skin:SKIN[5],hair:'#2b1a10'}),5.35,-.2,0);pose(p,{l:-.4,r:-.55,head:.4,lean:.6});g.add(p);
+   for(let i=0;i<7;i++){const s=mesh(new THREE.TetrahedronGeometry(.05+Math.random()*.03),M('#bde0fe',{transparent:true,opacity:.75}),5.2+Math.random()*.4,.03,.35+Math.random()*.3);s.rotation.set(Math.random()*3,Math.random()*3,0);g.add(s)}
+   const base=beaker('#bde0fe',.06);base.position.set(5.5,.005,.5);g.add(base)}},
+ {id:'early',rules:[4,2],label:'Starting before the teacher says go',hint:'The teacher is still talking. Is anyone already pouring?',
+  why:'Mr. Bernal hasn\'t said "go" yet. Starting early means missing safety directions. Don\'t touch the equipment until you\'re told.',
+  build(g){const[x,z,r,oz]=farSide(3,.2);const p=place(person({shirt:'#e76f51',goggles:true,style:'pony',hair:'#c9a227',skin:SKIN[4]}),x,z,r);pose(p,{l:-.75,r:-1.2,head:.3});
+   const f=hold(p,1,flask('#4361ee'),false);f.rotation.x=1.2;f.rotation.z=.8;
+   const bk=beaker('#a0c4ff');bk.position.set(x-.15,TOP,oz);g.add(p,bk);
+   const b=bubble('Mr. Bernal is still talking... I\'ll just start!');b.position.set(x,1.9,z);g.add(b)}},
+ {id:'spill',rules:[15,3],label:'Spill on the floor',hint:'Check the floor by the sinks.',
+  why:'A spill can make someone slip, and it might be a chemical. Tell the teacher right away so it\'s cleaned up the right way.',
+  build(g){const pd=mesh(new THREE.CircleGeometry(.45,24),M('#57cc99',{transparent:true,opacity:.7,roughness:.1}),5.6,.008,-2.4);pd.rotation.x=-Math.PI/2;pd.scale.set(1.5,1,1);pd.castShadow=false;g.add(pd);
+   const bk=beaker('#57cc99');bk.rotation.z=Math.PI/2;bk.position.set(5.85,.07,-2.25);g.add(bk)}},
+ {id:'s1',safe:true,why:'Goggles on and reading the lab sheet while the teacher talks. That\'s what you should be doing.',
+  build(g){const[x,z,r]=farSide(4);const p=place(person({shirt:'#8338ec',goggles:true,skin:SKIN[3],hair:'#111'}),x,z,r);pose(p,{l:-.9,r:-.9,head:.45});hold(p,0,box(.22,.3,.005,'#fff',0,0,0));g.add(p)}},
+ {id:'s2',safe:true,why:'This student is wafting — fanning a little air from the beaker toward their nose. That is the safe way to smell something in lab.',
+  build(g){const[x,z,r,oz]=farSide(5);const p=place(person({shirt:'#ff70a6',goggles:true,style:'long',hair:'#2b1a10',skin:SKIN[1]}),x,z,r);pose(p,{l:-.6,r:-1});const bk=beaker('#ffe066');bk.position.set(x+.2,TOP,oz);g.add(p,bk);g.userData.p=p},
+  anim(g,t){const a=g.userData.p.userData.arms[1];a.rotation.x=-1.05+Math.sin(t*5)*.25;a.rotation.z=.35}},
+ teacher('Do NOT touch anything until I say GO!')
+ ]},
+{name:'Hot plates and cords',title:'Scenario 3 · Hot plates and cords',board:['Today: hot plates & circuits','Read EVERY step on your sheet','Clean up before the bell!'],
+ intro:'It\'s the end of a hot plate lab and the bell is about to ring. Six more rule-breakers are hiding in this room.',
+ items:[
+ {id:'cord',rules:[14],label:'Cord in water',hint:'Look closely at the counter by the sinks.',
+  why:'Water conducts electricity. A cord lying in water can shock someone or start a fire. Keep cords, plugs and outlets dry.',
+  build(g){const hp=grp(6.5,.94,-1.1);hp.add(box(.34,.07,.34,'#e5e7eb',0,.035,0));hp.add(cyl(.12,.12,.012,'#d62828',0,.075,0,20));g.add(hp);
+   const w=box(.46,.025,.56,M('#4cc9f0',{transparent:true,opacity:.7,roughness:.05}),6.53,.96,.4);w.castShadow=false;g.add(w);
+   const pd=mesh(new THREE.CircleGeometry(.22,18),M('#4cc9f0',{transparent:true,opacity:.6,roughness:.05}),6.45,.942,-.55);pd.rotation.x=-Math.PI/2;g.add(pd);
+   const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(6.6,.98,-.93),new THREE.Vector3(6.5,.96,-.5),new THREE.Vector3(6.45,1.0,0),new THREE.Vector3(6.5,.955,.35),new THREE.Vector3(6.75,.96,.6),new THREE.Vector3(6.95,1.15,.8)]);
+   g.add(mesh(new THREE.TubeGeometry(curve,40,.014,6),'#111827'))}},
+ {id:'cut',rules:[9],label:'Hiding an injury',hint:'Someone is hiding something behind their back.',
+  why:'Even a small cut needs to be reported. The teacher can clean it and make sure no chemicals got into it. Report accidents and injuries right away.',
+  build(g){const[x,z,r]=farSide(0);const p=place(person({shirt:'#ffd23f',goggles:true,skin:SKIN[2],hair:'#111',pants:'#264653'}),x,z,r);pose(p,{l:.75,r:-.55});
+   p.userData.arms[0].add(sph(.05,'#d00000',0,-.45,.04));g.add(p);
+   const b=bubble('Ouch! I\'ll just hide it so I don\'t get in trouble.');b.position.set(x,1.9,z);g.add(b)}},
+ {id:'mess',rules:[3],label:'Messy station left behind',hint:'One bench was left in a mess at the end of class.',
+  why:'The lab is ending and this station is covered in spilled powder, tipped glassware and papers. Clean up your area before you leave.',
+  build(g){const[bx,bz]=BEN[1];
+   [[-.7,-.2,.4],[-.3,.25,-.6],[.5,.1,1.1],[.85,-.25,.2]].forEach(([dx,dz,r])=>g.add(paper(bx+dx,TOP+.004,bz+dz,r)));
+   for(let i=0;i<3;i++){const b=beaker(['#ff006e','#3a86ff','#fb5607'][i]);b.rotation.z=Math.PI/2;b.position.set(bx-.2+i*.35,TOP+.07,bz+(i-1)*.2);g.add(b)}
+   for(let i=0;i<4;i++){const d=cyl(.1+i*.02,.1+i*.02,.006,'#f8f9fa',bx+.2-i*.25,TOP+.004,bz-.15+(i%2)*.3,12);g.add(d)}
+   const tt=testTube();tt.rotation.z=1.4;tt.position.set(bx+.7,TOP+.02,bz+.3);g.add(tt);
+   const pp=paper(bx+.3,.005,bz+.75,.8);g.add(pp);g.add(paper(bx-.6,.005,bz-.8,1.9))}},
+ {id:'tube',rules:[16],label:'Test tube pointed at a person',hint:'Look where the open end of a heated test tube is pointing.',
+  why:'Liquid heated in a test tube can shoot out suddenly. Always point the open end away from yourself and everyone else.',
+  build(g){const[x,z,r,oz]=farSide(2,-.3);const a=place(person({shirt:'#3a86ff',goggles:true,skin:SKIN[0],hair:'#6f4518'}),x,z,r);pose(a,{l:-.6,r:-.95,head:.25});
+   const b=place(person({shirt:'#fb8500',goggles:true,skin:SKIN[1],style:'pony',hair:'#111'}),x+.85,z,-.5);pose(b,{l:-.2,r:-.2,head:0});
+   const tt=testTube('#ff4d6d');tt.position.set(x+.1,TOP+.38,oz);tt.rotation.z=-1.25;
+   const tg=box(.3,.015,.015,'#9ca3af',x-.02,TOP+.4,oz);tg.rotation.z=-.3;
+   g.add(a,b,tt,tg,burner(x+.1,TOP,oz));
+   const bb=bubble('Hey! Don\'t point that at me!');bb.position.set(x+.85,1.9,z);g.add(bb)}},
+ {id:'stool',rules:[8],label:'Stool left in the aisle',hint:'Look in the middle aisle on the left side.',
+  why:'A stool left out in the walkway is easy to trip over. Push your chair or stool in when you stand up.',
+  build(g){g.add(stool(-2.15,.5,.4))}},
+ {id:'skip',rules:[2],label:'Ignoring the directions',hint:'Someone crumpled up their lab sheet. Find out why.',
+  why:'Skipping steps on the lab sheet means skipping safety steps too. Follow all written and verbal instructions carefully.',
+  build(g){const[x,z,r,oz]=farSide(4,-.2);const p=place(person({shirt:'#ef476f',goggles:true,skin:SKIN[4],style:'long',hair:'#c9a227'}),x,z,r);pose(p,{l:-.6,r:-.8,head:.1});
+   const ball=mesh(new THREE.IcosahedronGeometry(.07,0),'#ffffff',x+.45,TOP+.07,oz);g.add(p,ball);
+   const hp=grp(x,TOP,oz);hp.add(box(.3,.06,.3,'#e5e7eb',0,.03,0));hp.add(cyl(.11,.11,.01,'#d62828',0,.065,0,20));const bk=beaker('#ffd6a5');bk.position.y=.07;hp.add(bk);g.add(hp);
+   const b=bubble('Directions? Nah, I\'ll skip to the end.');b.position.set(x,1.9,z);g.add(b)}},
+ {id:'s1',safe:true,why:'Goggles on, eyes on the hot plate, and checking the lab sheet step by step. This is a safe setup.',
+  build(g){const[x,z,r,oz]=farSide(5);const p=place(person({shirt:'#2a9d8f',goggles:true,skin:SKIN[5],hair:'#111'}),x,z,r);pose(p,{l:-.9,r:-.7,head:.35});hold(p,0,box(.22,.3,.005,'#fff',0,0,0));
+   const hp=grp(x+.15,TOP,oz);hp.add(box(.3,.06,.3,'#e5e7eb',0,.03,0));hp.add(cyl(.11,.11,.01,'#d62828',0,.065,0,20));g.add(p,hp)}},
+ {id:'s2',safe:true,why:'This student is pushing their stool in before walking away — keeping the aisle clear.',
+  build(g){const[x,z,r]=nearSide(3,.55);const p=place(person({shirt:'#9b5de5',goggles:true,skin:SKIN[3],style:'pony',hair:'#4a2c1a'}),x,z+.25,r);pose(p,{l:-.9,r:-.9,head:.4,lean:.2});g.add(p)}},
+ teacher()
+ ]}
+];
+
+/* ---------- state ---------- */
+let st={round:0,prog:[{},{},{}],fa:[0,0,0]};
+let roundG=null,sel=null,hover=null,hint=null,hintUntil=0,picks={};
+const panel=document.getElementById('panel');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hz=()=>SCEN[st.round].items.filter(i=>!i.safe);
+const done=()=>hz().filter(i=>st.prog[st.round][i.id]);
+
+function save(){window.claude?.hot?.snapshot?.(()=>st)}
+
+/* rings & checks */
+function ring(c){const m=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthTest:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.renderOrder=15;m.visible=false;scene.add(m);return m}
+const hoverRing=ring('#ff6a2b'),selRing=ring('#1f4fb5'),hintRing=ring('#ff6a2b');
+const checkTex=tex(128,128,(x)=>{x.fillStyle='#157a40';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=8;x.stroke();x.lineWidth=14;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(36,66);x.lineTo(56,86);x.lineTo(94,44);x.stroke()});
+const _b=new THREE.Box3(),_v=new THREE.Vector3(),_s=new THREE.Vector3();
+function bounds(g){_b.makeEmpty();g.traverse(o=>{if(o.isMesh){o.geometry.boundingBox||o.geometry.computeBoundingBox();_b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});return _b}
+function putRing(r,g,pulse=1){if(!g){r.visible=false;return}bounds(g);_b.getCenter(_v);_b.getSize(_s);const rad=Math.min(1.3,Math.max(.4,Math.max(_s.x,_s.z)/2+.15))*pulse;r.position.set(_v.x,.03,_v.z);r.scale.set(rad,rad,1);r.visible=true}
+function addCheck(g){if(g.userData.check)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:checkTex,depthTest:false}));s.scale.set(.42,.42,1);s.renderOrder=25;g.add(s);g.userData.check=s;posCheck(g)}
+function posCheck(g){const s=g.userData.check;if(!s)return;s.visible=false;bounds(g);s.visible=true;_b.getCenter(_v);const hasBubble=g.children.some(c=>c.isSprite&&c!==s);s.position.set(_v.x,hasBubble?_b.max.y+.15:_b.max.y+.3,_v.z);if(hasBubble)s.position.x-=.9}
+
+function loadRound(n){
+ st.round=n;sel=hover=hint=null;
+ if(roundG){scene.remove(roundG)}
+ flames.length=0;
+ roundG=new THREE.Group();scene.add(roundG);
+ const sc=SCEN[n];
+ for(const it of sc.items){const g=new THREE.Group();g.userData.item=it;it.build(g);roundG.add(g)}
+ roundG.updateMatrixWorld(true);
+ roundG.children.forEach(g=>{if(st.prog[n][g.userData.item.id])addCheck(g)});
+ drawBoard(sc.board);
+ tabs();intro();save();
+}
+function groupOf(it){return roundG.children.find(g=>g.userData.item===it)}
+
+/* ---------- header ---------- */
+function tabs(){
+ document.getElementById('tabs').innerHTML=SCEN.map((s,i)=>{const total=s.items.filter(x=>!x.safe).length,f=s.items.filter(x=>!x.safe&&st.prog[i][x.id]).length;
+  return `<button data-r="${i}" aria-pressed="${i===st.round}" aria-label="Scenario ${i+1}: ${s.name}">${i+1}<span class="nm">. ${s.name}</span>${f===total?'<span class="ck">✓</span>':''}</button>`}).join('');
+}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)loadRound(+b.dataset.r)});
+
+/* ---------- panel views ---------- */
+function progress(){const t=hz().length,f=done().length;return `<p class="eyebrow">${esc(SCEN[st.round].title)}</p><div class="bar"><i style="width:${f/t*100}%"></i></div>`}
+function intro(note=''){
+ sel=null;
+ const sc=SCEN[st.round],f=done(),t=hz().length;
+ if(f.length===t)return finish();
+ panel.innerHTML=progress()+`<h2>Find ${t-f.length} more hazard${t-f.length===1?'':'s'}</h2><p>${esc(sc.intro)}</p>${note}`+
+  (f.length?`<p class="muted">Found so far</p><ul class="found">${f.map(i=>`<li><b>✓</b>${esc(i.label)}</li>`).join('')}</ul>`:'');
+}
+function choicesFor(it){
+ if(picks[it.id])return picks[it.id];
+ const others=IDS.filter(i=>!it.rules.includes(i)).sort(()=>Math.random()-.5).slice(0,3);
+ return picks[it.id]=[it.rules[0],...others].sort(()=>Math.random()-.5);
+}
+let wrong=[];
+function ask(it){
+ sel=it;wrong=[];
+ const p=st.prog[st.round][it.id];
+ if(p)return result(it,p.first,true);
+ drawAsk(it);
+}
+function drawAsk(it,msg=''){
+ panel.innerHTML=progress()+`<h2>What rule is being broken here?</h2><p class="muted">Look closely at the spot circled in blue, then pick one.</p>`+
+  `<div class="choices">${choicesFor(it).map(r=>`<button data-rule="${r}" ${wrong.includes(r)?'class="no" disabled':''}><span class="num">${r}</span><span>${esc(RULES[r])}</span></button>`).join('')}</div>${msg}`+
+  `<div class="row"><button class="btn" data-act="close">Keep looking</button></div>`;
+}
+function result(it,first,again){
+ const r=it.rules[0];
+ panel.innerHTML=progress()+(again?`<p class="verdict ok">Already found</p>`:first?`<p class="verdict ok">Correct!</p>`:`<p class="verdict bad">Here's the answer</p>`)+
+  `<h2>${esc(it.label)}</h2><div class="rule"><span class="num">${r}</span><span>${esc(RULES[r])}</span></div><p><b>Why it matters:</b> ${esc(it.why)}</p>`+
+  `<div class="row"><button class="btn org" data-act="close">${done().length===hz().length?'See results':'Find the next one'}</button></div>`;
+}
+function safeView(it){
+ sel=it;
+ st.fa[st.round]++;save();
+ panel.innerHTML=progress()+`<p class="verdict ok">Looks safe!</p><p>${esc(it.why)}</p><div class="row"><button class="btn org" data-act="close">Keep looking</button></div>`;
+}
+function finish(){
+ const items=hz(),first=items.filter(i=>st.prog[st.round][i.id]?.first).length,next=SCEN.findIndex((s,i)=>i!==st.round&&s.items.some(x=>!x.safe&&!st.prog[i][x.id]));
+ panel.innerHTML=progress()+`<p class="verdict ok">Scenario complete!</p><h2>You found all ${items.length} hazards</h2>`+
+  `<p><b>${first} of ${items.length}</b> rules named on the first try.${st.fa[st.round]?` You also checked ${st.fa[st.round]} safe spot${st.fa[st.round]===1?'':'s'} — good inspecting.`:''}</p>`+
+  `<ul class="found">${items.map(i=>`<li><b>${st.prog[st.round][i.id].first?'✓':'•'}</b>Rule ${i.rules[0]}: ${esc(i.label)}</li>`).join('')}</ul>`+
+  `<div class="row">${next>=0?`<button class="btn org" data-act="next" data-n="${next}">Next: ${esc(SCEN[next].name)}</button>`:`<p class="muted" style="width:100%;margin:0">You've finished every scenario. Great job, inspector!</p>`}<button class="btn" data-act="replay">Replay this one</button></div>`;
+}
+panel.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const act=b.dataset.act;
+ if(act==='close')return intro();
+ if(act==='next')return loadRound(+b.dataset.n);
+ if(act==='replay'){st.prog[st.round]={};st.fa[st.round]=0;picks={};return loadRound(st.round)}
+ if(b.dataset.rule&&sel){
+  const r=+b.dataset.rule,it=sel;
+  if(it.rules.includes(r)){mark(it,wrong.length===0)}
+  else{
+   wrong.push(r);
+   if(wrong.length>=2)mark(it,false);
+   else drawAsk(it,`<p class="note"><b>Not quite.</b> Rule ${r} isn't what's going wrong here.</p><p class="hint"><b>Hint:</b> ${esc(it.hint)}</p>`);
+  }
+ }
+});
+function mark(it,first){
+ st.prog[st.round][it.id]={first};
+ addCheck(groupOf(it));save();tabs();result(it,first,false);
+}
+
+/* ---------- buttons ---------- */
+document.getElementById('hintBtn').onclick=()=>{
+ const left=hz().filter(i=>!st.prog[st.round][i.id]);
+ if(!left.length)return;
+ hint=left[Math.floor(Math.random()*left.length)];hintUntil=performance.now()+5000;
+ intro(`<p class="hint"><b>Hint:</b> look inside the pulsing orange circle. ${esc(hint.hint)}</p>`);
+};
+document.getElementById('viewBtn').onclick=()=>{camera.position.copy(HOME);controls.target.copy(HOMET);if(stage.clientWidth<720)camera.position.multiplyScalar(1.15)};
+const rulesEl=document.getElementById('rules');
+document.getElementById('rulesList').innerHTML=IDS.map(i=>`<li><span class="num">${i}</span><span>${esc(RULES[i])}${ADDED.includes(i)?'<span class="tag">new</span>':''}</span></li>`).join('');
+document.getElementById('rulesBtn').onclick=()=>{rulesEl.classList.add('on');document.getElementById('rulesClose').focus()};
+document.getElementById('rulesClose').onclick=()=>rulesEl.classList.remove('on');
+rulesEl.addEventListener('click',e=>{if(e.target===rulesEl)rulesEl.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')rulesEl.classList.remove('on')});
+if(matchMedia('(pointer:coarse)').matches)document.getElementById('help').textContent='One finger rotates · pinch to zoom · two fingers slide · tap anything unsafe';
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),cv=renderer.domElement;
+function pick(e){
+ const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ ray.setFromCamera(ndc,camera);
+ for(const h of ray.intersectObjects(roundG.children,true)){let o=h.object;while(o&&!o.userData.item)o=o.parent;if(o)return o.userData.item}
+ return null;
+}
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',e=>{
+ if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;
+ if(d>6||e.target!==cv)return;
+ const it=pick(e);if(!it)return;
+ it.safe?safeView(it):ask(it);
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||down)return;hover=pick(e);cv.style.cursor=hover?'pointer':'grab'});
+cv.addEventListener('pointerleave',()=>{hover=null});
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(){
+ requestAnimationFrame(loop);
+ const t=clock.getElapsedTime();
+ controls.update();
+ const tg=controls.target;tg.x=Math.max(-6,Math.min(6,tg.x));tg.y=Math.max(0,Math.min(2.5,tg.y));tg.z=Math.max(-5,Math.min(5,tg.z));
+ for(const w of walls)w.g.visible=_v.copy(camera.position).sub(w.g.position).dot(w.n)>0;
+ if(!reduce)flames.forEach((f,i)=>f.scale.set(1,1+Math.sin(t*18+i*1.7)*.15,1));
+ if(roundG)for(const g of roundG.children){const it=g.userData.item;if(it.anim&&!reduce){it.anim(g,t);g.updateMatrixWorld(true);posCheck(g)}else if(it.anim&&reduce&&!g.userData.posed){it.anim(g,1);g.userData.posed=1}}
+ putRing(hoverRing,hover&&hover!==sel?groupOf(hover):null);
+ putRing(selRing,sel?groupOf(sel):null);
+ if(hint&&performance.now()<hintUntil&&!st.prog[st.round][hint.id]){putRing(hintRing,groupOf(hint),1+Math.sin(t*6)*.12);hintRing.material.opacity=.55+Math.sin(t*6)*.35}else hintRing.visible=false;
+ renderer.render(scene,camera);
+}
+
+/* ---------- start ---------- */
+async function start(data){
+ if(data&&data.prog)st=Object.assign(st,data);
+ try{await Promise.race([document.fonts.load(`600 40px Lexend`),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+ buildRoom();
+ if(stage.clientWidth<720)camera.position.multiplyScalar(1.15);
+ loadRound(st.round||0);
+ document.getElementById('msg').remove();
+ loop();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Water Tower Design Studio</title>
+<meta name="claude:search" content="A kid-friendly 3D design studio for 6th graders to build a model water tower from simple shapes on a gridded floor. Drag colored handles to resize width, height, depth and lift, label recycled materials, add notes, measure in cm or inches, undo mistakes. Like a simple classroom CAD or block-building tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f8;--pn:#fff;--ink:#1d2733;--mu:#56677a;--ln:#d3dce6;--ac:#2377c9;--acx:#fff;--in:#f4f7fb;--soft:#e6f0fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--pn:#1d2631;--ink:#e8eef5;--mu:#a3b3c4;--ln:#35434f;--ac:#5aa8f0;--acx:#0d1620;--in:#151c25;--soft:#203244}}
+:root[data-theme="dark"]{--bg:#141a22;--pn:#1d2631;--ink:#e8eef5;--mu:#a3b3c4;--ln:#35434f;--ac:#5aa8f0;--acx:#0d1620;--in:#151c25;--soft:#203244}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+header h1{font-size:18px;margin:0 6px 0 0;white-space:nowrap}
+main{flex:1;display:flex;min-height:0}
+#view{flex:1;position:relative;min-width:0;overflow:hidden}
+#view canvas{display:block;touch-action:none}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#fffde7;color:#222;border:1px solid #b9a94a;border-radius:6px;padding:1px 7px;font-size:13px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.tag.meas{background:#ffebee;border-color:#e53935;font-weight:700;display:none}
+.tag.dim{background:#1d2733;color:#fff;border-color:#000;font-weight:700;font-size:14px;transform:translate(16px,-130%);display:none}
+.hpill{position:absolute;transform:translate(14px,-50%);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px;white-space:nowrap;display:none;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+#err{display:none;position:absolute;z-index:5;left:12px;right:12px;top:12px;background:#ffebee;color:#7f1d1d;border:1px solid #e53935;border-radius:8px;padding:10px 12px}
+#hint{position:absolute;left:12px;right:12px;bottom:10px;width:fit-content;max-width:calc(100% - 24px);background:rgba(20,28,38,.82);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#1d2733;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;display:none;z-index:4}
+#views{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#views button{background:rgba(255,255,255,.92);color:#1d2733;border-color:#b8c6d4;font-size:13px;padding:4px 9px}
+aside{width:340px;background:var(--pn);border-left:1px solid var(--ln);padding:12px;overflow-y:auto}
+section{margin-bottom:14px}
+h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:var(--acx);font-size:13px;flex:none}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--ln);border-radius:8px;padding:6px 9px}
+button{cursor:pointer;background:var(--pn);min-height:36px}button:hover:not(:disabled){border-color:var(--ac);background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+button.warn:hover:not(:disabled){border-color:#e53935}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.shape{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-weight:700}
+.shape span{font-size:22px;line-height:1}
+.sw{display:flex;align-items:center;gap:7px;text-align:left;font-size:14px;padding:5px 8px}
+.sw i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.25);flex:none}
+.sw.on{background:var(--soft);color:var(--ink);border:2px solid var(--ac);padding:4px 7px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+label{display:block;font-size:14px;font-weight:700;margin:8px 0 3px}
+input[type=text],textarea{width:100%}textarea{resize:vertical;min-height:58px}
+.dimrow{display:grid;grid-template-columns:108px 1fr 70px;gap:6px;align-items:center;margin-bottom:6px}
+.dimrow span{font-size:14px;font-weight:700;display:flex;align-items:center;gap:5px}
+.dimrow span i{width:12px;height:12px;border-radius:50%;flex:none}
+.dimrow input[type=number]{width:70px;padding:4px 5px}
+input[type=range]{width:100%;padding:0;background:none;border:0}
+.unitnote{font-size:13px;color:var(--mu);margin:-2px 0 6px}
+fieldset{border:0;padding:0;margin:0}fieldset:disabled{opacity:.4}
+#empty{background:var(--soft);border-radius:8px;padding:10px;margin-bottom:8px;font-size:14px}
+#list{list-style:none;padding:0;margin:0}
+#list li{border:1px solid var(--ln);border-radius:8px;padding:5px 8px;margin-bottom:5px;cursor:pointer;font-size:14px;display:flex;gap:8px;align-items:flex-start}
+#list li i{width:14px;height:14px;border-radius:4px;margin-top:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+#list li.on{border:2px solid #ffb300;background:var(--soft)}
+#list small{display:block;color:var(--mu)}
+.muted{color:var(--mu);font-size:13px}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#help>div{background:var(--pn);color:var(--ink);border-radius:14px;max-width:460px;width:100%;padding:18px 20px;max-height:90vh;overflow:auto}
+#help h3{margin:0 0 10px;font-size:20px}
+#help ol{padding-left:22px;margin:0 0 12px}#help li{margin-bottom:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin:0 2px}
+@media (max-width:760px){main{flex-direction:column}#view{flex:none;height:50%}aside{width:100%;border-left:0;border-top:1px solid var(--ln);flex:1}header h1{font-size:16px}}
+</style></head>
+<body>
+<header><h1>💧 Water Tower Design Studio</h1>
+<input type="text" id="title" placeholder="Your name / design name" style="flex:1;min-width:150px;max-width:280px">
+<button id="undo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
+<select id="unit" title="Measurement units"><option value="cm">cm</option><option value="in">inches</option></select>
+<button id="meas" title="Measure the distance between two spots">📏 Measure</button>
+<label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400"><input type="checkbox" id="showTags" checked> Labels</label>
+<button id="helpBtn">❓ Help</button></header>
+<main>
+<div id="view"><div id="err"></div><div id="tags"><div class="tag meas" id="mtag"></div><div class="tag dim" id="dtag"></div></div>
+<div id="views"><button data-v="reset">↺ Reset view</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button></div>
+<div id="toast"></div><div id="hint"></div></div>
+<aside>
+<section><h2><b>1</b>Add a shape</h2>
+<div class="grid3" id="adders"></div>
+<div class="muted" style="margin-top:6px">Add one shape for each part of your tower. New shapes appear near the middle of the floor.</div></section>
+
+<section><h2><b>2</b>Edit the selected shape</h2>
+<div id="empty">👆 Click a shape in the 3D view (or in the parts list) to edit it.</div>
+<fieldset id="ed" disabled>
+<label>What recycled material is it?</label>
+<div class="grid2" id="mats"></div>
+<label for="lab">What is it exactly?</label><input type="text" id="lab" placeholder="e.g. 2-liter soda bottle" maxlength="60">
+<label for="note">Notes on this part</label><textarea id="note" placeholder="Why did you pick it? How will you attach it?"></textarea>
+<label>Size</label>
+<div class="unitnote">Drag the colored dots on the shape, use the sliders, or type a number.</div>
+<div id="dims"></div>
+<div class="dimrow"><span>⟳ Turn</span><input type="range" id="rot" min="0" max="355" step="5"><span id="rotv" style="font-weight:400">0°</span></div>
+<div class="row" style="margin-top:8px"><button id="dup">⧉ Copy</button><button id="del" class="warn">🗑 Delete</button></div>
+</fieldset></section>
+
+<section><h2><b>3</b>Design notes</h2>
+<textarea id="gnotes" placeholder="How does water get into the tank? What makes your tower strong? What would you change?"></textarea></section>
+
+<section><h2><b>4</b>Parts list</h2><ul id="list"></ul>
+<div class="muted" id="listEmpty">No parts yet.</div>
+<div class="row" style="margin-top:8px"><button id="ex">See an example</button><button id="clr" class="warn">Clear all</button></div>
+<div class="muted" style="margin-top:8px">Your work saves automatically on this computer.</div></section>
+</aside></main>
+
+<div id="help"><div>
+<h3>How to build your tower</h3>
+<ol>
+<li><b>Add a shape</b> for each part (legs, tank, roof…).</li>
+<li><b>Drag a shape</b> to slide it around the floor.</li>
+<li><b>Drag the colored dots</b> to change its size:<br>
+<span class="dot" style="background:#e53935"></span>width &nbsp;<span class="dot" style="background:#1e88e5"></span>depth &nbsp;<span class="dot" style="background:#fdd835"></span>height &nbsp;<span class="dot" style="background:#43a047"></span>lift off the floor</li>
+<li><b>Pick the material</b> and type what it really is, like “paper towel tube.”</li>
+<li>Drag empty space to <b>turn the view</b>, and scroll to zoom. Use <b>📏 Measure</b> to check distances.</li>
+<li>Made a mistake? Click <b>↩ Undo</b>.</li>
+</ol>
+<p class="muted" style="margin:0 0 12px">Each grid square on the floor is 5 cm (about 2 inches).</p>
+<button id="helpOk" class="on" style="width:100%">Got it, let’s build!</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>
+const $=id=>document.getElementById(id);
+function main(){
+const MATS={'Plastic bottle':0x7fc8f8,'Cardboard':0xc49a6c,'Tin can':0xb0b7bf,'Paper / newspaper':0xf1ead8,'Bottle caps':0xe4572e,'Foam':0xf4d35e,'Egg carton':0xd9c5a0,'Fabric / string':0x9bd48b,'Other':0x9b8bd4};
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+const SHAPES=[['Box','🧱','Box'],['Cylinder','🥫','Can'],['Tube','🧻','Tube'],['Cone','🔺','Cone'],['Sphere','⚪','Ball']];
+const NAME={Box:'Box',Cylinder:'Can',Tube:'Tube',Cone:'Cone',Sphere:'Ball'};
+const G={Box:()=>new THREE.BoxGeometry(1,1,1),Cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,32),Tube:()=>new THREE.CylinderGeometry(.5,.5,1,32,1,true),Cone:()=>new THREE.ConeGeometry(.5,1,32),Sphere:()=>new THREE.SphereGeometry(.5,32,20)};
+const DEF={Box:[2,2,2],Cylinder:[2,3,2],Tube:[1.5,4,1.5],Cone:[3,2,3],Sphere:[3,3,3]};
+// 1 scene unit = 1 grid square = 5 cm
+const isCm=()=>$('unit').value==='cm';
+const F=()=>isCm()?5:5/2.54, U=()=>isCm()?'cm':'in', STEP=()=>isCm()?.5:.25;
+const fmt=u=>(u*F()).toFixed(1)+' '+U();
+const MIN=.1;
+
+// ---- sidebar controls
+SHAPES.forEach(([t,ico,nm])=>{const b=document.createElement('button');b.className='shape';b.innerHTML=`<span>${ico}</span>${nm}`;b.title='Add a '+nm.toLowerCase();b.onclick=()=>newPart(t);$('adders').appendChild(b)});
+Object.keys(MATS).forEach(k=>{const b=document.createElement('button');b.className='sw';b.dataset.m=k;b.innerHTML=`<i style="background:${hex(MATS[k])}"></i>${k}`;b.onclick=()=>{if(!sel)return;begin();setMat(sel,k);commit();refreshEditor();save()};$('mats').appendChild(b)});
+
+// ---- 3D scene
+const wrap=$('view'),scene=new THREE.Scene();scene.background=new THREE.Color(0xdff0fb);
+const cam=new THREE.PerspectiveCamera(50,1,.1,300);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.shadowMap.enabled=true;wrap.insertBefore(ren.domElement,wrap.firstChild);
+const VIEWS={reset:{th:.69,ph:1.22,r:23.4,t:[0,3,0]},front:{th:0,ph:1.42,r:25,t:[0,4,0]},side:{th:Math.PI/2,ph:1.42,r:25,t:[0,4,0]},top:{th:0,ph:.05,r:30,t:[0,0,0]}};
+const ctl={target:new THREE.Vector3(0,3,0),th:.69,ph:1.22,r:23.4,goal:null,
+  go(name){const g=VIEWS[name];let th=g.th;th=this.th+(((th-this.th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);this.goal={th,ph:g.ph,r:g.r,t:new THREE.Vector3(...g.t)}},
+  update(){if(this.goal){const g=this.goal;let done=true;for(const k of['th','ph','r']){const d=g[k]-this[k];if(Math.abs(d)>.002){this[k]+=d*.15;done=false}else this[k]=g[k]}
+      this.target.lerp(g.t,.15);if(done&&this.target.distanceTo(g.t)<.01)this.goal=null}
+    const q=Math.sin(this.ph);cam.position.set(this.target.x+this.r*q*Math.sin(this.th),this.target.y+this.r*Math.cos(this.ph),this.target.z+this.r*q*Math.cos(this.th));cam.lookAt(this.target)}};
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>ctl.go(b.dataset.v));
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.8));
+const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(10,18,8);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+Object.assign(dl.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:60});scene.add(dl);
+const around=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0xa9c4d8}));around.rotation.x=-Math.PI/2;around.position.y=-.52;scene.add(around);
+const slab=new THREE.Mesh(new THREE.BoxGeometry(24,.5,24),new THREE.MeshLambertMaterial({color:0xd9c7a3}));slab.position.y=-.25;slab.receiveShadow=true;scene.add(slab);
+const grid=new THREE.GridHelper(24,24,0x6b5b3a,0xa8966f);grid.position.y=.01;scene.add(grid);
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(wrap);size();
+
+// ---- resize handles
+const HDEF=[{k:'w',col:0xe53935,css:'#e53935',txt:'↔ Width',name:'Width'},{k:'d',col:0x1e88e5,css:'#1e88e5',txt:'↔ Depth',name:'Depth'},{k:'h',col:0xfdd835,css:'#c79a00',txt:'↕ Height',name:'Height'},{k:'l',col:0x43a047,css:'#2e7d32',txt:'⇕ Lift',name:'Lift off floor'}];
+const handles=HDEF.map(h=>{const s=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:h.col,depthTest:false}));
+  const ring=new THREE.Mesh(new THREE.SphereGeometry(1.25,20,14),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,side:THREE.BackSide}));
+  s.add(ring);s.renderOrder=21;ring.renderOrder=20;s.visible=false;s.userData.h=h;scene.add(s);
+  const el=document.createElement('div');el.className='hpill';el.style.background=h.css;el.textContent=h.txt;$('tags').appendChild(el);s.userData.el=el;return s});
+
+// ---- parts, state, undo
+let parts=[],sel=null,meas=false,drag=null,hoverH=null;
+const undoStack=[];let pend=null;
+const fixY=m=>m.position.y=m.userData.base+m.scale.y/2;
+const cl=x=>Math.max(-11.5,Math.min(11.5,x));
+function serialize(){return JSON.stringify({t:$('title').value,n:$('gnotes').value,u:$('unit').value,p:parts.map(m=>{const u=m.userData;return{type:u.type,mat:u.mat,label:u.label,note:u.note,base:u.base,x:m.position.x,z:m.position.z,ry:m.rotation.y,s:m.scale.toArray()}})})}
+function begin(){if(pend===null)pend=serialize()}
+function commit(){if(pend!==null){if(pend!==serialize()){undoStack.push(pend);if(undoStack.length>60)undoStack.shift()}pend=null;$('undo').disabled=!undoStack.length}}
+function save(){renderList();try{localStorage.setItem('wtStudio2',serialize())}catch(e){}}
+function setMat(m,k){m.userData.mat=k;m.material.color.setHex(MATS[k])}
+
+function addPart(type,d={},quiet){
+  const mat=MATS[d.mat]!==undefined?d.mat:'Cardboard',i=parts.length;
+  const m=new THREE.Mesh(G[type](),new THREE.MeshLambertMaterial({color:MATS[mat],side:type==='Tube'?THREE.DoubleSide:THREE.FrontSide}));
+  m.castShadow=m.receiveShadow=true;
+  m.scale.set(...(d.s||DEF[type]));
+  m.userData={type,mat,label:d.label||'',note:d.note||'',base:d.base||0};
+  const sp=d.x===undefined?freeSpot():null;m.position.set(sp?sp[0]:d.x,0,sp?sp[1]:(d.z||0));m.rotation.y=d.ry||0;fixY(m);
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xffb300,depthTest:false}));
+  ed.visible=false;ed.renderOrder=5;m.add(ed);m.userData.ed=ed;
+  scene.add(m);
+  const el=document.createElement('div');el.className='tag';$('tags').appendChild(el);m.userData.el=el;
+  parts.push(m);if(!quiet){select(m);save()}return m}
+function freeSpot(){const c=[];for(let x=-9;x<=9;x+=3)for(let z=-9;z<=9;z+=3)c.push([x,z]);c.sort((a,b)=>Math.hypot(a[0],a[1]-2)-Math.hypot(b[0],b[1]-2));
+  return c.find(([x,z])=>parts.every(m=>Math.hypot(m.position.x-x,m.position.z-z)>2.6))||[0,0]}
+function newPart(type){if(meas)toggleMeas();begin();addPart(type,{s:DEF[type].slice()});commit();flash('Added a '+NAME[type].toLowerCase()+'! Drag it into place.')}
+function remove(m){scene.remove(m);m.geometry.dispose();m.userData.el.remove();parts=parts.filter(p=>p!==m)}
+function load(d){select(null);[...parts].forEach(remove);$('title').value=d.t||'';$('gnotes').value=d.n||'';$('unit').value=d.u==='in'?'in':'cm';unitNote();(d.p||[]).forEach(p=>{if(G[p.type])addPart(p.type,p,true)})}
+
+function select(m){
+  if(sel&&parts.includes(sel)){sel.material.emissive.setHex(0);sel.userData.ed.visible=false}
+  sel=m;
+  if(m){m.material.emissive.setHex(0x2a4a6a);m.userData.ed.visible=true}
+  refreshEditor();renderList();hint()}
+function refreshEditor(){
+  $('ed').disabled=!sel;$('empty').style.display=sel?'none':'block';
+  document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',!!sel&&b.dataset.m===sel.userData.mat));
+  if(!sel){$('lab').value='';$('note').value='';return}
+  const u=sel.userData;$('lab').value=u.label;$('note').value=u.note;
+  const deg=Math.round(((sel.rotation.y*180/Math.PI)%360+360)%360);$('rot').value=deg;$('rotv').textContent=deg+'°';syncDims()}
+const tagText=(m,i)=>(i+1)+'. '+(m.userData.label||m.userData.mat);
+function renderList(){
+  const ul=$('list');ul.innerHTML='';$('listEmpty').style.display=parts.length?'none':'block';
+  parts.forEach((m,i)=>{const u=m.userData,li=document.createElement('li');if(m===sel)li.className='on';
+    const sw=document.createElement('i');sw.style.background=hex(MATS[u.mat]);li.appendChild(sw);
+    const d=document.createElement('div');d.textContent=(i+1)+'. '+NAME[u.type]+' – '+u.mat+(u.label?' ('+u.label+')':'');
+    if(u.note){const s=document.createElement('small');s.textContent=u.note.slice(0,90);d.appendChild(s)}
+    li.appendChild(d);li.onclick=()=>select(m);ul.appendChild(li)})}
+
+// text fields
+[['lab','label'],['note','note']].forEach(([id,key])=>{const el=$(id);
+  el.addEventListener('focus',begin);el.addEventListener('blur',commit);
+  el.addEventListener('input',()=>{if(sel){sel.userData[key]=el.value;save()}})});
+['title','gnotes'].forEach(id=>{const el=$(id);el.addEventListener('focus',begin);el.addEventListener('blur',commit);el.addEventListener('input',save)});
+
+// size controls
+const DIMS=[['w','sx','↔ Width','#e53935'],['h','sy','↕ Height','#fdd835'],['d','sz','↔ Depth','#1e88e5'],['l','lift','⇕ Lift','#43a047']];
+DIMS.forEach(([k,id,n,c])=>{const d=document.createElement('div');d.className='dimrow';
+  d.innerHTML=`<span><i style="background:${c}"></i>${n.slice(2)}</span><input type="range" id="${id}_r" style="accent-color:${c}"><input type="number" id="${id}_n" step="any" min="0">`;$('dims').appendChild(d);
+  const r=$(id+'_r'),num=$(id+'_n');
+  [r,num].forEach(el=>{el.addEventListener('pointerdown',begin);el.addEventListener('focus',begin);el.addEventListener('change',()=>{commit();save()});el.addEventListener('blur',commit)});
+  r.addEventListener('input',()=>setDim(k,parseFloat(r.value)));num.addEventListener('input',()=>setDim(k,parseFloat(num.value)))});
+const dimId=k=>DIMS.find(d=>d[0]===k)[1];
+function getU(m,k){return k==='l'?m.userData.base:k==='w'?m.scale.x:k==='h'?m.scale.y:m.scale.z}
+function setU(m,k,u){u=Math.max(k==='l'?0:MIN,u);if(k==='l')m.userData.base=Math.min(u,30);else if(k==='w')m.scale.x=u;else if(k==='h')m.scale.y=u;else m.scale.z=u;fixY(m)}
+function setDim(k,v){if(!sel||isNaN(v))return;setU(sel,k,v/F());syncDims()}
+function syncDims(){if(!sel)return;const f=F();
+  DIMS.forEach(([k,id])=>{const r=$(id+'_r'),n=$(id+'_n'),u=getU(sel,k);
+    r.step=STEP();r.min=k==='l'?0:STEP();r.max=Math.ceil(16*f);
+    if(r!==document.activeElement)r.value=u*f;if(n!==document.activeElement)n.value=(u*f).toFixed(1)})}
+function setRot(deg){if(!sel)return;deg=((deg%360)+360)%360;sel.rotation.y=deg*Math.PI/180;$('rot').value=deg;$('rotv').textContent=deg+'°'}
+const rot=$('rot');rot.addEventListener('pointerdown',begin);rot.addEventListener('focus',begin);
+rot.addEventListener('input',()=>setRot(+rot.value));rot.addEventListener('change',()=>{commit();save()});rot.addEventListener('blur',commit);
+
+function unitNote(){}
+$('unit').addEventListener('change',()=>{syncDims();save()});
+
+// buttons
+$('dup').onclick=()=>{if(!sel)return;const u=sel.userData;begin();addPart(u.type,{mat:u.mat,label:u.label,note:u.note,base:u.base,x:cl(sel.position.x+1),z:cl(sel.position.z+1),ry:sel.rotation.y,s:sel.scale.toArray()});commit();flash('Copied!')};
+function delSel(){if(!sel)return;begin();const m=sel;select(null);remove(m);commit();save();flash('Deleted. Click ↩ Undo to bring it back.')}
+$('del').onclick=delSel;
+function undo(){commit();const s=undoStack.pop();$('undo').disabled=!undoStack.length;if(!s){flash('Nothing to undo');return}
+  const idx=parts.indexOf(sel);load(JSON.parse(s));select(parts[idx]||null);save();flash('Undone')}
+$('undo').onclick=undo;
+let ct;$('clr').onclick=e=>{const b=e.currentTarget;if(b.dataset.arm){begin();select(null);[...parts].forEach(remove);commit();save();b.textContent='Clear all';delete b.dataset.arm;return}
+  b.dataset.arm=1;b.textContent='Click again to clear';clearTimeout(ct);ct=setTimeout(()=>{b.textContent='Clear all';delete b.dataset.arm},3000)};
+$('ex').onclick=()=>{begin();select(null);[...parts].forEach(remove);
+  [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]].forEach(([x,z])=>addPart('Cylinder',{mat:'Cardboard',label:'paper towel tube leg',x,z,s:[.6,6,.6]},true));
+  addPart('Cylinder',{mat:'Plastic bottle',label:'big juice jug (the tank)',base:6,s:[5,4,5],note:'Holds the water. Sits on top of the four legs.'},true);
+  addPart('Cone',{mat:'Paper / newspaper',label:'rolled paper roof',base:10,s:[5.6,2,5.6]},true);
+  if(!$('title').value)$('title').value='Example tower';commit();select(null);save();ctl.go('reset')};
+
+// help
+function showHelp(on){$('help').style.display=on?'flex':'none'}
+$('helpBtn').onclick=()=>showHelp(true);$('helpOk').onclick=()=>{showHelp(false);try{localStorage.setItem('wtHelpSeen','1')}catch(e){}};
+$('help').addEventListener('click',e=>{if(e.target.id==='help')$('helpOk').click()});
+let seen=false;try{seen=!!localStorage.getItem('wtHelpSeen')}catch(e){}if(!seen)showHelp(true);
+
+let ft;function flash(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(ft);ft=setTimeout(()=>e.style.display='none',2200)}
+function hint(){$('hint').textContent=meas?'📏 Click two spots to measure between them. Click Measure again when you’re done.':
+  sel?'Drag the shape to move it. Drag a colored dot to resize: 🔴 width · 🔵 depth · 🟡 height · 🟢 lift. Each grid square = 5 cm.':
+  'Click a shape to select it · Drag empty space to turn the view · Scroll to zoom'}
+
+// ---- picking, dragging, measuring
+const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),pt=new THREE.Vector3(),off=new THREE.Vector3();
+let mp=[],mObjs=[],down=null;
+const cv=ren.domElement;
+function ndc(e){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam)}
+function clearMeas(){mObjs.forEach(o=>scene.remove(o));mObjs=[];mp=[];$('mtag').style.display='none'}
+function pick(e){ndc(e);const h=ray.intersectObjects([...parts,slab],false)[0];if(!h)return;
+  if(mp.length>=2)clearMeas();mp.push(h.point.clone());
+  const s=new THREE.Mesh(new THREE.SphereGeometry(.15,12,8),new THREE.MeshBasicMaterial({color:0xe53935,depthTest:false}));s.position.copy(h.point);s.renderOrder=9;scene.add(s);mObjs.push(s);
+  if(mp.length===2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mp),new THREE.LineBasicMaterial({color:0xe53935,depthTest:false}));l.renderOrder=9;scene.add(l);mObjs.push(l)}}
+function toggleMeas(){meas=!meas;$('meas').classList.toggle('on',meas);if(!meas)clearMeas();else select(null);hint()}
+$('meas').onclick=toggleMeas;
+
+function axes(m){const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);return{ex:new THREE.Vector3(c,0,-s),ez:new THREE.Vector3(s,0,c)}}
+const PAD=.6;
+function updHandles(){const on=!!sel&&!meas;
+  handles.forEach(h=>{h.visible=on;const big=(hoverH===h||(drag&&drag.k===h.userData.h.k))?1.45:1;h.scale.setScalar(ctl.r*.016*big)});
+  if(!on)return;const m=sel,{ex,ez}=axes(m),p=m.position,b=m.userData.base,sc=m.scale;
+  handles[0].position.copy(p).addScaledVector(ex,sc.x/2+PAD);
+  handles[1].position.copy(p).addScaledVector(ez,sc.z/2+PAD);
+  handles[2].position.set(p.x,b+sc.y+PAD,p.z);
+  handles[3].position.copy(p).addScaledVector(ex,-(sc.x/2+PAD))}
+// where along a line (P0 + t*D) the mouse ray passes closest
+function axisT(P0,D){const o=ray.ray.origin,d=ray.ray.direction,w0=P0.clone().sub(o),b=D.dot(d),den=1-b*b;if(den<1e-3)return null;return(b*d.dot(w0)-D.dot(w0))/den}
+const snapU=u=>{const st=STEP()/F();return Math.round(u/st)*st};
+
+const ptrs=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});down={x:e.clientX,y:e.clientY};ctl.goal=null;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);drag=null;commit();return}
+  if(meas){drag={k:'cam'};return}
+  ndc(e);updHandles();
+  if(sel){const hh=ray.intersectObjects(handles,false)[0];
+    if(hh){const k=hh.object.userData.h.k,{ex,ez}=axes(sel),D=k==='w'?ex:k==='d'?ez:new THREE.Vector3(0,1,0),P0=hh.object.position.clone();
+      begin();drag={k,D,P0,t0:axisT(P0,D),u0:getU(sel,k)};return}}
+  const h=ray.intersectObjects(parts,false)[0];
+  if(!h){drag={k:'cam'};return}
+  begin();select(h.object);pl.constant=-h.object.position.y;ray.ray.intersectPlane(pl,pt);off.copy(h.object.position).sub(pt);drag={k:'move'};cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);
+  if(!p){if(meas){cv.style.cursor='crosshair';return}ndc(e);updHandles();const hh=sel?ray.intersectObjects(handles,false)[0]:null;hoverH=hh?hh.object:null;
+    cv.style.cursor=hoverH?(hoverH.userData.h.k==='h'||hoverH.userData.h.k==='l'?'ns-resize':'ew-resize'):ray.intersectObjects(parts,false).length?'grab':'default';return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)ctl.r=Math.max(4,Math.min(60,ctl.r*pinch/d));pinch=d;return}
+  if(!drag)return;
+  if(drag.k==='cam'){ctl.th-=dx*.008;ctl.ph=Math.max(.05,Math.min(Math.PI/2.02,ctl.ph-dy*.008));return}
+  if(!sel)return;ndc(e);
+  if(drag.k==='move'){if(ray.ray.intersectPlane(pl,pt)){sel.position.x=cl(pt.x+off.x);sel.position.z=cl(pt.z+off.z)}return}
+  const t=axisT(drag.P0,drag.D);if(t===null||drag.t0===null)return;
+  const dt=t-drag.t0,mult=(drag.k==='w'||drag.k==='d')?2:1;
+  setU(sel,drag.k,snapU(drag.u0+dt*mult));syncDims()});
+function endDrag(e){
+  if(meas&&down&&ptrs.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)pick(e);
+  else if(drag&&drag.k==='cam'&&!meas&&down&&ptrs.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&sel)select(null);
+  ptrs.delete(e.pointerId);if(!ptrs.size){down=null;pinch=0}
+  if(drag&&drag.k!=='cam'){commit();save()}drag=null;cv.style.cursor='default'}
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(drag&&drag.k!=='cam'){commit();save()}drag=null});
+cv.addEventListener('pointerleave',()=>{if(!ptrs.size)hoverH=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();ctl.goal=null;ctl.r=Math.max(4,Math.min(60,ctl.r*Math.exp(e.deltaY*.001)))},{passive:false});
+
+// keyboard
+addEventListener('keydown',e=>{const a=document.activeElement,typing=a&&(a.tagName==='INPUT'&&a.type!=='range'&&a.type!=='checkbox'||a.tagName==='TEXTAREA');
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();undo();return}
+  if(typing)return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
+  if(e.key==='Escape'){if(meas)toggleMeas();else select(null);showHelp(false)}});
+
+// ---- render loop
+const v=new THREE.Vector3(),tmp=new THREE.Vector3();
+function place(el,p,w,h){v.copy(p).project(cam);if(v.z>1||v.x<-1.2||v.x>1.2||v.y<-1.2||v.y>1.2){el.style.display='none';return false}
+  el.style.display='block';el.style.left=(v.x*.5+.5)*w+'px';el.style.top=(-v.y*.5+.5)*h+'px';return true}
+(function loop(){requestAnimationFrame(loop);ctl.update();updHandles();ren.render(scene,cam);
+  const w=wrap.clientWidth,h=wrap.clientHeight,on=$('showTags').checked;
+  parts.forEach((m,i)=>{const el=m.userData.el;if(!on){el.style.display='none';return}
+    el.textContent=tagText(m,i);const top=m.userData.base+m.scale.y+(m===sel&&!meas?PAD+1.1:.15);place(el,tmp.set(m.position.x,top,m.position.z),w,h)});
+  handles.forEach(hd=>{const el=hd.userData.el;if(!hd.visible){el.style.display='none';return}place(el,hd.position,w,h)});
+  const dt=$('dtag');
+  if(drag&&sel&&'whdl'.includes(drag.k)&&drag.k.length===1){const i='wdhl'.indexOf(drag.k),hd=handles[i];dt.textContent=hd.userData.h.name+': '+fmt(getU(sel,drag.k));place(dt,hd.position,w,h)}else dt.style.display='none';
+  if(mp.length===2){const t=$('mtag');t.textContent='↔ '+fmt(mp[0].distanceTo(mp[1]));place(t,tmp.copy(mp[0]).add(mp[1]).multiplyScalar(.5),w,h)}})();
+
+// ---- load saved work
+try{const d=JSON.parse(localStorage.getItem('wtStudio2')||'null');if(d)load(d)}catch(e){}
+select(null);renderList();
+}
+function showErr(m){const e=$('err');e.style.display='block';e.textContent=m}
+window.addEventListener('error',e=>showErr('Something went wrong: '+e.message));
+try{if(!window.THREE)throw new Error("The 3D library could not load. Your network may be blocking cdnjs.cloudflare.com and cdn.jsdelivr.net. Ask your IT team to allow one of them.");main()}
+catch(e){showErr(/webgl/i.test(e.message)?"Your browser could not start 3D graphics (WebGL). Try Chrome or Edge with hardware acceleration turned on.":e.message)}
+</script></body></html>

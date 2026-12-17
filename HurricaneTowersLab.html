@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hurricane Towers</title>
+<meta name="claude:search" content="A 3D engineering design simulation where students build a freestanding tower from straws, craft sticks, pipe cleaners, index cards, string and tape, place a tennis ball on top, and test it in front of a fan at low, medium and high speed. It measures the tower's height to the bottom of the ball, times how long it stands, scores each trial and keeps a results table. Like a virtual hurricane tower or high-rise design challenge lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6f7,#0f1a1e);--ink:light-dark(#10232a,#e8f0f2);--muted:light-dark(#4b636b,#9fb4ba);
+--panel:light-dark(#ffffff,#16252b);--line:light-dark(#d5e0e3,#2a3d44);--storm:#0e4a57;--storm2:#13606f;
+--accent:#ff7a1a;--accentInk:#3a1700;--good:#1f8a4c;--bad:#c62828;--chip:light-dark(#e8f0f2,#1f3239)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{background:var(--storm);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 16px;flex-wrap:wrap}
+header.top h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
+header.top p{margin:0;flex:1 1 320px;font-size:15px;color:#cfe6ea}
+header.top nav{display:flex;gap:8px}
+.hbtn{background:transparent;border:1.5px solid #8fc3cc;color:#fff;border-radius:10px;padding:8px 14px;min-height:44px}
+.hbtn:hover{background:#ffffff1a}
+.app{flex:1;display:grid;grid-template-columns:210px minmax(0,1fr) 320px;min-height:0}
+#tools,#panel{background:var(--panel);overflow:auto}
+#tools{border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px}
+#panel{border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:14px}
+.sect h2{font-size:13px;margin:4px 2px 6px;color:var(--muted);font-weight:600}
+.tool{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1.5px solid transparent;border-radius:10px;padding:6px 8px;min-height:44px}
+.tool:hover{background:var(--chip)}
+.tool[aria-pressed=true]{border-color:var(--storm2);background:var(--chip)}
+.tool svg{flex:none;width:34px;height:26px}
+.tool b{display:block;font-weight:600;font-size:15px;line-height:1.1}
+.tool small{display:block;color:var(--muted);font-size:13px}
+.tool small.out{color:var(--bad);font-weight:600}
+#opts{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+#opts label{display:flex;flex-direction:column;gap:2px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;padding:8px 6px;min-height:40px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--storm2);color:#fff}
+input[type=range]{width:100%;accent-color:var(--storm2)}
+#stage{position:relative;min-height:0;background:linear-gradient(#5d7886,#9fb3bc 55%,#c9d3d6);overflow:hidden;touch-action:none}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:12px;top:12px;right:12px;max-width:560px;background:#0e2a31e6;color:#fff;border-radius:12px;padding:8px 12px;font-size:15px;pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#10232a;border-radius:8px;padding:3px 8px;font-size:14px;font-weight:600;box-shadow:0 2px 8px #0004;transform:translate(14px,-130%);white-space:nowrap;display:none}
+#buildbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#buildbar>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:12px;padding:4px;box-shadow:0 2px 10px #0003}
+.pill span{padding:0 6px;font-size:14px;white-space:nowrap}
+.pill b{font-variant-numeric:tabular-nums}
+.ibtn{border:0;background:var(--chip);border-radius:9px;min-width:44px;min-height:40px;padding:0 10px;font-size:15px}
+.ibtn:hover{background:var(--line)}
+.ibtn:disabled{opacity:.45;cursor:default}
+#hud{position:absolute;left:12px;top:12px;display:none;gap:10px;flex-wrap:wrap;align-items:stretch}
+#hud .box{background:#0e2a31e6;color:#fff;border-radius:12px;padding:8px 14px;min-width:96px}
+#hud .box small{display:block;font-size:13px;color:#b9d6dc}
+#hud .box b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+#hud .lvl b{color:var(--accent)}
+#hud .ctl{display:flex;gap:8px;align-items:center}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:15px}
+.stat b{font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;font-weight:600;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:var(--chip);border-radius:999px;padding:2px 9px;font-size:13px}
+.go{width:100%;border:0;border-radius:12px;background:var(--accent);color:var(--accentInk);font-weight:800;font-size:18px;min-height:52px}
+.go:hover{filter:brightness(1.05)}
+.go:disabled{opacity:.5;cursor:default}
+.sec{width:100%;border:1.5px solid var(--line);border-radius:12px;background:transparent;min-height:44px;font-weight:600}
+.radio{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:15px}
+.radio input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--storm2)}
+select{border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:16px}
+.warn{color:var(--bad);font-size:14px;font-weight:600}
+#result{display:none}
+#result .what{font-size:20px;font-weight:800;margin:2px 0 6px}
+#result .calc{background:var(--chip);border-radius:8px;padding:6px 10px;font-variant-numeric:tabular-nums;margin-top:6px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0b1c21a8}
+dialog .in{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+dialog h2{margin:0;font-size:22px}
+dialog ol{margin:0;padding-left:22px}
+dialog li{margin:4px 0}
+dialog .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+dialog label{display:flex;flex-direction:column;font-size:14px;gap:2px}
+dialog input[type=number]{border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:16px}
+dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);font:13px/1.4 monospace}
+kbd{background:var(--chip);border-radius:5px;padding:0 5px;font:13px monospace}
+.note{font-size:13px;color:var(--muted)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:18px}
+@media (max-width:980px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto}
+  #tools{border-right:0;border-bottom:1px solid var(--line);gap:8px;padding-bottom:12px}
+  #tools .sect h2{display:none}
+  #toolList{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+  .tool{width:auto;flex:none;flex-direction:column;gap:2px;text-align:center;padding:4px 6px}
+  .tool b{font-size:13px}.tool small{font-size:12px}
+  #opts{border-top:0;margin:0;padding:0;flex-direction:row;flex-wrap:wrap;align-items:center}
+  #opts .seg{flex:0 1 280px}
+  #opts label{flex:1 1 200px}
+  #opts .note{flex:1 1 220px}
+  #panel{border-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header class="top">
+  <h1>Hurricane Towers</h1>
+  <p>Build a freestanding tower that holds a tennis ball as high as you can, then see if it survives the fan.</p>
+  <nav><button class="hbtn" id="helpBtn">How to build</button></nav>
+</header>
+<div class="app">
+  <aside id="tools" aria-label="Materials and tools">
+    <div class="sect"><h2>Materials</h2>
+      <div id="toolList">
+        <button class="tool" data-tool="straw"><svg viewBox="0 0 34 26"><rect x="2" y="11" width="30" height="5" rx="2" fill="#4dabf7"/><path d="M8 11v5M14 11v5M20 11v5M26 11v5" stroke="#fff" stroke-width="1.6"/></svg><span><b>Straw</b><small data-left="straw"></small></span></button>
+        <button class="tool" data-tool="stick"><svg viewBox="0 0 34 26"><rect x="2" y="9" width="30" height="8" rx="4" fill="#e2b77a" stroke="#b98a4c"/></svg><span><b>Craft stick</b><small data-left="stick"></small></span></button>
+        <button class="tool" data-tool="pipe"><svg viewBox="0 0 34 26"><path d="M3 18c6-12 10 4 15-6s9-2 13-6" fill="none" stroke="#9b5de5" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 1.4"/></svg><span><b>Pipe cleaner</b><small data-left="pipe"></small></span></button>
+        <button class="tool" data-tool="roll"><svg viewBox="0 0 34 26"><rect x="3" y="8" width="28" height="10" rx="5" fill="#fbf8ef" stroke="#9aa9b0"/><ellipse cx="29" cy="13" rx="2.5" ry="5" fill="#d8dde0" stroke="#9aa9b0"/></svg><span><b>Rolled card</b><small data-left="card"></small></span></button>
+        <button class="tool" data-tool="card"><svg viewBox="0 0 34 26"><rect x="3" y="4" width="28" height="18" fill="#fff" stroke="#9aa9b0"/><path d="M3 8h28" stroke="#e55" /><path d="M3 12h28M3 15h28M3 18h28" stroke="#8ec5ff"/></svg><span><b>Index card</b><small data-left="card2"></small></span></button>
+        <button class="tool" data-tool="string"><svg viewBox="0 0 34 26"><path d="M3 20C10 4 22 24 31 6" fill="none" stroke="#d9480f" stroke-width="2"/></svg><span><b>String</b><small data-left="string"></small></span></button>
+        <button class="tool" data-tool="ball"><svg viewBox="0 0 34 26"><circle cx="17" cy="13" r="10" fill="#d4e157"/><path d="M9 6c6 4 6 10 0 14M25 6c-6 4-6 10 0 14" stroke="#fff" stroke-width="1.8" fill="none"/></svg><span><b>Tennis ball</b><small>Put it on top</small></span></button>
+        <button class="tool" data-tool="tape"><svg viewBox="0 0 34 26"><circle cx="17" cy="13" r="10" fill="#cfd5d8" stroke="#8a979c" stroke-width="2"/><circle cx="17" cy="13" r="5" fill="var(--panel)" stroke="#8a979c"/></svg><span><b>Extra tape</b><small data-left="tape"></small></span></button>
+        <button class="tool" data-tool="erase"><svg viewBox="0 0 34 26"><path d="M8 7l18 12M26 7L8 19" stroke="#c62828" stroke-width="3.5" stroke-linecap="round"/></svg><span><b>Remove</b><small>Take a piece off</small></span></button>
+      </div>
+    </div>
+    <div id="opts"></div>
+  </aside>
+
+  <section id="stage" aria-label="3D building area">
+    <div id="view"></div>
+    <div id="loading">Loading the workbench…</div>
+    <div id="hint"></div>
+    <div id="tip"></div>
+    <div id="hud" aria-live="polite">
+      <div class="box lvl"><small>Fan speed</small><b id="hLvl">Off</b></div>
+      <div class="box"><small id="hTimeL">Time at this speed</small><b id="hTime">0.0 s</b></div>
+      <div class="box"><small>Ball height</small><b id="hHeight">–</b></div>
+      <div class="ctl"><button class="ibtn" id="fastBtn" aria-pressed="false">2× speed</button><button class="ibtn" id="stopBtn">Stop test</button></div>
+    </div>
+    <div id="buildbar">
+      <div class="pill" title="Building height: where new points go when you click in the air">
+        <button class="ibtn" id="dnBtn" aria-label="Lower building height">▼</button>
+        <span>Building height <b id="planeVal">0 cm</b></span>
+        <button class="ibtn" id="upBtn" aria-label="Raise building height">▲</button>
+      </div>
+      <div class="pill">
+        <button class="ibtn" id="undoBtn">Undo</button>
+        <button class="ibtn" id="rotBtn" title="Turn the whole tower 45°">Turn tower</button>
+        <button class="ibtn" id="clearBtn">Start over</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="panel" aria-label="Tower and test">
+    <section class="card" id="towerCard">
+      <div class="note">Tower height (to the bottom of the ball)</div>
+      <div class="big" id="towerH">– <small>cm</small></div>
+      <div class="stat"><span>Tape used</span><b id="tapeUsed">0</b></div>
+      <div class="chips" id="usedChips"></div>
+      <div class="warn" id="towerWarn"></div>
+    </section>
+
+    <section class="card" id="testCard">
+      <div class="sect"><h2>Fan test</h2></div>
+      <label class="radio"><input type="radio" name="tmode" value="step" checked><span>Speed steps: Low, then Medium, then High (<span id="stepLbl">15</span> s each)</span></label>
+      <label class="radio"><input type="radio" name="tmode" value="single"><span>One speed for up to <span id="maxLbl">45</span> s:
+        <select id="lvlSel" aria-label="Fan speed"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option></select></span></label>
+      <label class="radio"><input type="checkbox" id="rainChk"><span>Add rain (spray bottle) — wet cards are heavier and wet tape is weaker</span></label>
+      <button class="go" id="goBtn">Start fan test</button>
+      <div class="warn" id="goWarn"></div>
+    </section>
+
+    <section class="card" id="result" aria-live="polite">
+      <div class="note" id="rTrial">Trial 1</div>
+      <div class="what" id="rWhat"></div>
+      <div class="stat"><span>Height</span><b id="rH"></b></div>
+      <div class="stat"><span>Fan speed reached</span><b id="rL"></b></div>
+      <div class="stat"><span>Time at that speed</span><b id="rT"></b></div>
+      <div class="calc" id="rCalc"></div>
+      <div class="row" style="margin-top:10px"><button class="sec" id="againBtn">Test again</button><button class="sec" id="backBtn">Back to building</button></div>
+    </section>
+
+    <section>
+      <div class="sect" style="display:flex;justify-content:space-between;align-items:center"><h2>Trials</h2>
+        <span class="row" style="flex:none;gap:6px"><button class="ibtn" id="copyBtn">Copy table</button><button class="ibtn" id="clrTrials">Clear</button></span></div>
+      <div class="scroll"><table id="trials"><thead><tr><th>#</th><th>Height</th><th>Fan</th><th>Secs</th><th>Score</th><th>What happened</th></tr></thead><tbody></tbody></table></div>
+      <p class="note" id="noTrials">Your test results will be listed here so you can copy them into your lab report.</p>
+    </section>
+    <section class="row"><button class="sec" id="codeBtn">Share or load a design</button></section>
+  </aside>
+</div>
+
+<dialog id="helpDlg"><div class="in">
+  <h2>How to build</h2>
+  <ol>
+    <li><b>Pick a material</b> on the left.</li>
+    <li><b>Click where a piece starts, then click where it ends.</b> Or choose <i>Straight up</i> to stand a piece up with one click. Points snap to the ends and sides of other pieces.</li>
+    <li>To build higher in the air, raise the <b>building height</b> with ▲ (or the <kbd>E</kbd> key) and lower it with ▼ (<kbd>Q</kbd>). Starting a piece on another piece moves the building height to that spot.</li>
+    <li>Pieces that touch are <b>taped together for you</b>. Each joint uses tape strips, and tape is limited. Pipe cleaners twist around pieces, so they need no tape. Use <b>Extra tape</b> to wrap a joint again and make it stronger.</li>
+    <li>Set the <b>tennis ball</b> on top. It can’t be taped, so build it a holder. Height is measured from the table to the <b>bottom of the ball</b>.</li>
+    <li>Press <b>Start fan test</b>. The tower is not taped to the table, so it has to stand on its own.</li>
+  </ol>
+  <p class="note">Moving around: drag to turn the view, right-drag or two-finger drag to slide, scroll or pinch to zoom. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Esc</kbd> cancels a piece, <kbd>R</kbd> turns an index card.</p>
+  <button class="go" data-close>Start building</button>
+</div></dialog>
+
+<dialog id="codeDlg"><div class="in">
+  <h2>Share or load a design</h2>
+  <p class="note">Copy this code to give your design to a teammate or your teacher. Paste a code here and press Load to open a design.</p>
+  <textarea id="codeTxt" aria-label="Design code"></textarea>
+  <div class="row"><button class="sec" id="codeCopy">Copy code</button><button class="sec" id="codeLoad">Load</button><button class="sec" data-close>Close</button></div>
+  <p class="note" id="codeMsg"></p>
+</div></dialog>
+
+<dialog id="askDlg"><div class="in">
+  <h2 id="askT">Start over?</h2>
+  <p id="askP">This removes every piece of your tower.</p>
+  <div class="row"><button class="sec" data-close>Cancel</button><button class="go" id="askOk">Yes</button></div>
+</div></dialog>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Hurricane Towers — physics for building and testing a tower.
+// Every piece is a rigid body (XPBD). Units: metres, kilograms, seconds.
+// Tape joints weld pieces together and give a little bending stiffness; bend a
+// tape joint too hard and it creases into a hinge, pull it too hard and it tears.
+// Triangles stay rigid even with hinged joints; squares do not.
+
+const MATS = {
+  straw: { name: 'Straw', len: 0.197, rad: 0.003, mass: 0.0015, cd: 1.1, width: 0.006 },
+  stick: { name: 'Craft stick', len: 0.114, rad: 0.004, mass: 0.0020, cd: 1.2, width: 0.010 },
+  pipe: { name: 'Pipe cleaner', len: 0.30, rad: 0.004, mass: 0.0020, cd: 1.2, width: 0.008 },
+  roll: { name: 'Rolled index card', len: 0.127, rad: 0.0075, mass: 0.0025, cd: 1.1, width: 0.015 },
+};
+const CARD = { w: 0.127, h: 0.076, mass: 0.0025, cd: 1.2 };
+const BALL = { r: 0.0335, mass: 0.057 };
+const STRING_RAD = 0.001;
+const FAN_SPEEDS = [0, 2.4, 3.4, 4.4]; // wind speed at the tower, m/s
+const FAN_NAMES = ['Off', 'Low', 'Medium', 'High'];
+const TOL = 0.004;
+
+// ---- small vector helpers ----
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const dist = (a, b) => len(sub(a, b));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const V = { add, sub, mul, dot, cross, len, dist };
+
+const isRod = t => t in MATS;
+
+// A card is {t:'card', c: centre, u: long-side direction, v: short-side direction}
+function cardCorners(pc) {
+  const A = mul(pc.u, CARD.w / 2), B = mul(pc.v, CARD.h / 2), c = pc.c;
+  return [sub(sub(c, A), B), sub(add(c, A), B), add(add(c, A), B), add(sub(c, A), B)];
+}
+
+function pieceRad(pc) {
+  return isRod(pc.t) ? MATS[pc.t].rad : pc.t === 'card' ? 0.001 : STRING_RAD;
+}
+
+// Closest point on a design piece to P.
+function closest(pc, P) {
+  if (pc.t === 'card') {
+    const c = cardCorners(pc), e1 = sub(c[1], c[0]), e2 = sub(c[3], c[0]), r = sub(P, c[0]);
+    const u = clamp(dot(r, e1) / dot(e1, e1), 0, 1), v = clamp(dot(r, e2) / dot(e2, e2), 0, 1);
+    const q = add(c[0], add(mul(e1, u), mul(e2, v)));
+    return { d: dist(P, q), u, v, q };
+  }
+  const ab = sub(pc.b, pc.a), L2 = Math.max(dot(ab, ab), 1e-12);
+  const t = clamp(dot(sub(P, pc.a), ab) / L2, 0, 1), q = add(pc.a, mul(ab, t));
+  return { d: dist(P, q), t, q };
+}
+
+
+function segClosest(p1, q1, p2, q2) {
+  const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2);
+  const a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
+  let s = 0, t = 0;
+  if (a < 1e-12 && e < 1e-12) return [p1, p2];
+  if (a < 1e-12) t = clamp(f / e, 0, 1);
+  else {
+    const c = dot(d1, r);
+    if (e < 1e-12) s = clamp(-c / a, 0, 1);
+    else {
+      const b = dot(d1, d2), den = a * e - b * b;
+      s = den > 1e-12 ? clamp((b * f - c * e) / den, 0, 1) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); }
+    }
+  }
+  return [add(p1, mul(d1, s)), add(p2, mul(d2, t))];
+}
+// where a rod lies on or passes through a card, if it does
+function rodCardPoint(rod, card) {
+  const c = cardCorners(card), n0 = cross(sub(c[1], c[0]), sub(c[3], c[0])), n = mul(n0, 1 / len(n0));
+  const da = dot(sub(rod.a, card.c), n), db = dot(sub(rod.b, card.c), n), tol = pieceRad(rod) + TOL;
+  let pt = null;
+  if (Math.abs(da) <= tol && Math.abs(db) <= tol) pt = closest(rod, card.c).q;
+  else if (da * db < 0) pt = add(rod.a, mul(sub(rod.b, rod.a), da / (da - db)));
+  if (!pt) return null;
+  return closest(card, pt).d <= tol ? pt : null;
+}
+
+const posKey = p => p.map(v => Math.round(v * 1000)).join(',');
+
+// Works out joints, tape and materials used for a design.
+function analyze(design, settings) {
+  const P = design.pieces, groups = [];
+  P.forEach((pc, i) => {
+    if (pc.t === 'string') return;
+    const pts = pc.t === 'card' ? cardCorners(pc) : [pc.a, pc.b];
+    for (const pt of pts) {
+      const on = [i];
+      P.forEach((q, j) => {
+        if (j !== i && q.t !== 'string' && closest(q, pt).d <= pieceRad(q) + TOL) on.push(j);
+      });
+      if (on.length < 2) continue;
+      let g = groups.find(g => dist(g.pos, pt) < 0.008);
+      if (!g) { g = { pos: pt.slice(), set: new Set() }; groups.push(g); }
+      on.forEach(j => g.set.add(j));
+    }
+  });
+  // pieces taped where they cross each other
+  const near = (pt, i, j) => groups.some(g => g.set.has(i) && g.set.has(j) && dist(g.pos, pt) < 0.012);
+  const addCross = (pt, i, j) => {
+    if (near(pt, i, j)) return;
+    let g = groups.find(g => dist(g.pos, pt) < 0.008);
+    if (!g) { g = { pos: pt.slice(), set: new Set() }; groups.push(g); }
+    g.set.add(i); g.set.add(j);
+  };
+  P.forEach((a, i) => P.forEach((b, j) => {
+    if (j <= i || a.t === 'string' || b.t === 'string') return;
+    if (isRod(a.t) && isRod(b.t)) {
+      const [p, q] = segClosest(a.a, a.b, b.a, b.b);
+      if (dist(p, q) <= pieceRad(a) + pieceRad(b) + TOL) addCross(mul(add(p, q), 0.5), i, j);
+    } else if (a.t === 'card' !== (b.t === 'card')) {
+      const [rod, card, ri, ci] = a.t === 'card' ? [b, a, j, i] : [a, b, i, j];
+      const pt = rodCardPoint(rod, card);
+      if (pt) addCross(pt, ri, ci);
+    }
+  }));
+  let tape = 0;
+  const joints = groups.map(g => {
+    const members = [...g.set].map(pi => ({ pi, ...closest(P[pi], g.pos) }));
+    const twisted = members.some(m => P[m.pi].t === 'pipe');
+    const key = posKey(g.pos), wraps = (design.wraps && design.wraps[key]) || 0;
+    const strips = (twisted ? 0 : members.length - 1) + wraps;
+    tape += strips;
+    return { pos: g.pos, key, members, twisted, wraps, strips };
+  });
+  const contacts = [];
+  if (design.ball) {
+    P.forEach((pc, pi) => {
+      if (pc.t === 'string') return;
+      const cl = closest(pc, design.ball);
+      if (cl.d <= BALL.r + pieceRad(pc) + 0.006) contacts.push({ pi, ...cl });
+    });
+    if (settings.ballRule === 'tape') tape += contacts.length;
+  }
+  const used = { straw: 0, stick: 0, pipe: 0, card: 0, string: 0 };
+  for (const pc of P) {
+    if (pc.t === 'card') used.card += 1;
+    else if (pc.t === 'string') used.string += dist(pc.a, pc.b);
+    else {
+      const L = dist(pc.a, pc.b) / MATS[pc.t].len;
+      used[pc.t === 'roll' ? 'card' : pc.t] += L;
+    }
+  }
+  used.tape = tape;
+  return { joints, contacts, used };
+}
+
+// Highest point of the ball bottom (height score) for a design, in metres.
+const ballBottom = design => design.ball ? design.ball[1] - BALL.r : 0;
+
+// ---------------- simulation ----------------
+// Every piece is a rigid body (XPBD rigid bodies, Müller et al. 2020).
+
+// quaternion helpers, [x, y, z, w]
+const qmul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qconj = q => [-q[0], -q[1], -q[2], q[3]];
+const qrot = (q, v) => { const t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); };
+const qinv = (q, v) => qrot(qconj(q), v);
+const qnorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(v => v / l); };
+function qFromTo(a, b) { // rotation taking unit a to unit b
+  const d = dot(a, b);
+  if (d < -0.999999) { let ax = cross([1, 0, 0], a); if (len(ax) < 1e-6) ax = cross([0, 0, 1], a); ax = mul(ax, 1 / len(ax)); return [ax[0], ax[1], ax[2], 0]; }
+  const c = cross(a, b); return qnorm([c[0], c[1], c[2], 1 + d]);
+}
+function qFromAxes(X, Y, Z) { // rotation matrix columns -> quaternion
+  const m00 = X[0], m11 = Y[1], m22 = Z[2], tr = m00 + m11 + m22;
+  let q;
+  if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [(Y[2] - Z[1]) / s, (Z[0] - X[2]) / s, (X[1] - Y[0]) / s, 0.25 * s]; }
+  else if (m00 > m11 && m00 > m22) { const s = Math.sqrt(1 + m00 - m11 - m22) * 2; q = [0.25 * s, (Y[0] + X[1]) / s, (Z[0] + X[2]) / s, (Y[2] - Z[1]) / s]; }
+  else if (m11 > m22) { const s = Math.sqrt(1 + m11 - m00 - m22) * 2; q = [(Y[0] + X[1]) / s, 0.25 * s, (Z[1] + Y[2]) / s, (Z[0] - X[2]) / s]; }
+  else { const s = Math.sqrt(1 + m22 - m00 - m11) * 2; q = [(Z[0] + X[2]) / s, (Z[1] + Y[2]) / s, 0.25 * s, (X[1] - Y[0]) / s]; }
+  return qnorm(q);
+}
+const Q = { qmul, qconj, qrot, qFromTo };
+
+// tape and joint settings (SI units)
+const TAPE = { pull: 2.5, k: 0.09, crease: 0.016 };      // N, N·m per radian, N·m
+const TWIST = { pull: 1.6, k: 0.02, crease: 0.05 };      // pipe cleaner twisted around a joint
+const PIPE_K = 0.012;                                       // a pipe cleaner bending along its length
+const WELD_COMPL = 1e-7;
+
+class Sim {
+  constructor(design, settings) {
+    this.settings = settings;
+    this.rain = !!settings.rain;
+    const D = JSON.parse(JSON.stringify(design));
+    this.design = D;
+    this.info = analyze(D, settings);
+    this.bodies = [];
+    const wet = this.rain ? 1.6 : 1;
+    // build a body for each piece (pipe cleaners get two halves)
+    this.pieces = D.pieces.map(pc => {
+      if (isRod(pc.t)) {
+        const mt = MATS[pc.t], L = dist(pc.a, pc.b), m = mt.mass * L / mt.len * (pc.t === 'roll' ? wet : 1);
+        if (pc.t === 'pipe') {
+          const mid = mul(add(pc.a, pc.b), 0.5);
+          return { t: pc.t, bodies: [this.rod(pc.a, mid, m / 2, mt), this.rod(mid, pc.b, m / 2, mt)] };
+        }
+        return { t: pc.t, bodies: [this.rod(pc.a, pc.b, m, mt)] };
+      }
+      if (pc.t === 'card') return { t: 'card', bodies: [this.card(pc, CARD.mass * wet)] };
+      return { t: 'string', bodies: [] };
+    });
+    this.ball = null;
+    if (D.ball) {
+      const m = BALL.mass, I = 2 / 3 * m * BALL.r * BALL.r;
+      this.ball = this.body({ x: D.ball, q: [0, 0, 0, 1], m, I: [I, I, I], kind: 'ball', r: BALL.r, contacts: [] });
+    }
+    this.welds = [];   // positional tape constraints
+    this.bends = [];   // angular tape constraints
+    this.joints = [];
+    const tapeK = this.rain ? 0.7 : 1;
+    // pipe cleaners bend along their length
+    this.pieces.forEach(pc => {
+      if (pc.t !== 'pipe') return;
+      const [A, B] = pc.bodies, P = add(A.x, qrot(A.q, [0, A.L / 2, 0]));
+      this.link(A, B, P, { pull: 99, k: PIPE_K, crease: 99 }, null);
+    });
+    const bodyAt = (pi, cl) => {
+      const pc = this.pieces[pi];
+      return pc.t === 'pipe' ? pc.bodies[cl.t < 0.5 ? 0 : 1] : pc.bodies[0];
+    };
+    for (const jd of this.info.joints) {
+      const kind = jd.twisted ? TWIST : TAPE, extra = (1 + 0.6 * jd.wraps) * tapeK;
+      const prop = { pull: kind.pull * extra, k: kind.k * extra, crease: kind.crease * extra };
+      const j = { pos: jd.pos, key: jd.key, links: [], ball: false };
+      const b0 = bodyAt(jd.members[0].pi, jd.members[0]);
+      for (let k = 1; k < jd.members.length; k++) {
+        const bk = bodyAt(jd.members[k].pi, jd.members[k]);
+        if (bk !== b0) j.links.push(this.link(b0, bk, jd.pos, prop, j));
+      }
+      this.joints.push(j);
+    }
+    this.ballTaped = new Set();
+    if (this.ball && settings.ballRule === 'tape') {
+      for (const c of this.info.contacts) {
+        const prop = { pull: TAPE.pull * tapeK, k: TAPE.k * tapeK, crease: TAPE.crease * tapeK };
+        const j = { pos: c.q, links: [], ball: true };
+        j.links.push(this.link(bodyAt(c.pi, c), this.ball, c.q, prop, j));
+        this.joints.push(j);
+        this.ballTaped.add(c.pi);
+      }
+    }
+    // strings tie two pieces together and only pull
+    this.strings = [];
+    D.pieces.forEach((pc, k) => {
+      if (pc.t !== 'string') return;
+      const host = P => {
+        let best = null;
+        D.pieces.forEach((q, j) => {
+          if (q.t === 'string') return;
+          const c = closest(q, P);
+          if (c.d <= pieceRad(q) + TOL + 0.002 && (!best || c.d < best.c.d)) best = { j, c };
+        });
+        if (!best) return null;
+        const b = bodyAt(best.j, best.c);
+        return { b, r: qinv(b.q, sub(P, b.x)) };
+      };
+      const A = host(pc.a), B = host(pc.b);
+      if (A && B && A.b !== B.b) this.strings.push({ A, B, L: dist(pc.a, pc.b), alive: true, piece: k });
+    });
+
+    this.t = 0;
+    this.seed = settings.seed || 0;
+    this.fan = 0;
+    this.broken = 0;
+    this.creased = 0;
+    this.firstBreakT = -1;
+    const structure = this.bodies.filter(b => b !== this.ball);
+    const ys = structure.map(b => b.x[1]);
+    const top = Math.max(...ys, 0.01), bot = Math.min(...ys, top);
+    this.baseB = structure.filter(b => b.x[1] <= bot + (top - bot) * 0.25);
+    this.topB = structure.filter(b => b.x[1] >= bot + (top - bot) * 0.75);
+    this.axis0 = null; this.lean();
+  }
+
+  body(o) {
+    const b = {
+      x: o.x.slice(), q: o.q.slice(), v: [0, 0, 0], w: [0, 0, 0], xp: o.x.slice(), qp: o.q.slice(),
+      im: 1 / o.m, m: o.m, iI: o.I.map(v => 1 / v), kind: o.kind, contacts: o.contacts, f: [0, 0, 0],
+      L: o.L || 0, r: o.r || 0, cd: o.cd, width: o.width, A: o.A, B: o.B, id: this.bodies.length,
+    };
+    this.bodies.push(b);
+    return b;
+  }
+  rod(a, b, m, mt) {
+    const d = sub(b, a), L = Math.max(len(d), 0.002), u = mul(d, 1 / L), re = Math.max(mt.rad, 0.008);
+    const Ia = m * re * re / 2, It = m * (L * L / 12 + re * re / 4);
+    return this.body({ x: mul(add(a, b), 0.5), q: qFromTo([0, 1, 0], u), m, I: [It, Ia, It], kind: 'rod', L, r: mt.rad, cd: mt.cd, width: mt.width, contacts: [[0, -L / 2, 0], [0, L / 2, 0]] });
+  }
+  card(pc, m) {
+    const c = cardCorners(pc), e1 = sub(c[1], c[0]), e2 = sub(c[3], c[0]);
+    const w = len(e1), h = len(e2), X = mul(e1, 1 / w), Z = mul(e2, 1 / h), Y = cross(Z, X);
+    const q = qFromAxes(X, Y, Z), A = w / 2, B = h / 2;
+    return this.body({ x: pc.c.slice(), q, m, I: [m * h * h / 12, m * (w * w + h * h) / 12, m * w * w / 12], kind: 'card', A, B, cd: CARD.cd, contacts: [[-A, 0, -B], [A, 0, -B], [A, 0, B], [-A, 0, B]] });
+  }
+
+  // tape: a weld at world point P plus a bending spring between two bodies
+  link(A, B, P, prop, joint) {
+    const l = {
+      A, B, ra: qinv(A.q, sub(P, A.x)), rb: qinv(B.q, sub(P, B.x)),
+      qrel: qmul(qconj(A.q), B.q), prop, alive: true, creased: false, load: 0, torque: 0, joint,
+    };
+    if (prop.k) this.bends.push(l);
+    this.welds.push(l);
+    return l;
+  }
+
+  // ---- XPBD rigid body pieces ----
+  wPos(b, r, n) { // generalized inverse mass at world offset r along n
+    if (!b) return 0;
+    const rn = qinv(b.q, cross(r, n));
+    return b.im + rn[0] * rn[0] * b.iI[0] + rn[1] * rn[1] * b.iI[1] + rn[2] * rn[2] * b.iI[2];
+  }
+  wRot(b, n) { const l = qinv(b.q, n); return l[0] * l[0] * b.iI[0] + l[1] * l[1] * b.iI[1] + l[2] * l[2] * b.iI[2]; }
+  rotate(b, dw) { // apply small world rotation vector dw
+    const dq = qmul([dw[0], dw[1], dw[2], 0], b.q);
+    b.q = qnorm([b.q[0] + 0.5 * dq[0], b.q[1] + 0.5 * dq[1], b.q[2] + 0.5 * dq[2], b.q[3] + 0.5 * dq[3]]);
+  }
+  impulse(b, r, p) { // positional impulse p at world offset r
+    if (!b) return;
+    b.x = add(b.x, mul(p, b.im));
+    const l = qinv(b.q, cross(r, p));
+    this.rotate(b, qrot(b.q, [l[0] * b.iI[0], l[1] * b.iI[1], l[2] * b.iI[2]]));
+  }
+  angImpulse(b, p) {
+    const l = qinv(b.q, p);
+    this.rotate(b, qrot(b.q, [l[0] * b.iI[0], l[1] * b.iI[1], l[2] * b.iI[2]]));
+  }
+  // move point ra on A and rb on B (world offsets) together along d by amount C; returns lambda
+  posCorr(A, ra, B, rb, d, C, compl, h2) {
+    const wa = this.wPos(A, ra, d), wb = this.wPos(B, rb, d), at = compl / h2;
+    const W = wa + wb + at;
+    if (W < 1e-12) return 0;
+    const dl = -C / W, p = mul(d, dl);
+    this.impulse(A, ra, p);
+    if (B) this.impulse(B, rb, mul(p, -1));
+    return dl;
+  }
+
+  // how far the top of the tower has leaned, in degrees
+  lean() {
+    const avg = L => L.reduce((s, b) => add(s, b.x), [0, 0, 0]).map(v => v / Math.max(L.length, 1));
+    if (!this.baseB.length || !this.topB.length) return 0;
+    const a = sub(avg(this.topB), avg(this.baseB));
+    if (!this.axis0) { this.axis0 = a; return 0; }
+    const h = Math.max(this.axis0[1], 0.02), dx = Math.hypot(a[0] - this.axis0[0], a[2] - this.axis0[2]);
+    return Math.atan2(dx, h) * 180 / Math.PI + (a[1] < this.axis0[1] * 0.6 ? 45 : 0);
+  }
+  tilt() { return this.lean(); }
+
+  windAt(y, t) {
+    t += this.seed;
+    const V0 = FAN_SPEEDS[this.fan];
+    if (!V0) return [0, 0, 0];
+    const gust = 1 + 0.12 * Math.sin(t * 4.4) + 0.07 * Math.sin(t * 11.9 + 1.3) + 0.04 * Math.sin(t * 23.1 + 0.4);
+    const prof = y < 0.5 ? 1 : Math.max(0.25, 1 - (y - 0.5) * 3);
+    const s = V0 * gust * prof;
+    return [s, 0.04 * s * Math.sin(t * 2.3), 0.09 * s * Math.sin(t * 1.7 + 0.5)];
+  }
+
+  forces(t) {
+    const rho = 1.2;
+    for (const b of this.bodies) {
+      b.f = [0, -9.81 * b.m, 0];
+      if (this.rain && b.kind === 'card') b.f[1] -= 0.004;
+      if (!this.fan) continue;
+      const w = this.windAt(b.x[1], t), rel = sub(w, b.v);
+      if (b.kind === 'rod') {
+        const u = qrot(b.q, [0, 1, 0]), rp = sub(rel, mul(u, dot(rel, u)));
+        b.f = add(b.f, mul(rp, 0.5 * rho * b.cd * b.width * b.L * len(rp)));
+      } else if (b.kind === 'card') {
+        const n = qrot(b.q, [0, 1, 0]), vn = dot(rel, n);
+        b.f = add(b.f, mul(n, 0.5 * rho * b.cd * (4 * b.A * b.B) * Math.abs(vn) * vn));
+      } else if (b.kind === 'ball') {
+        b.f = add(b.f, mul(rel, 0.5 * rho * 0.55 * Math.PI * b.r * b.r * len(rel)));
+      }
+    }
+  }
+
+  step(dt = 1 / 60, n = 32) {
+    const h = dt / n, h2 = h * h;
+    for (let s = 0; s < n; s++) {
+      this.forces(this.t);
+      for (const b of this.bodies) {
+        b.xp = b.x.slice(); b.qp = b.q.slice();
+        b.v = add(b.v, mul(b.f, h * b.im));
+        b.x = add(b.x, mul(b.v, h));
+        this.rotate(b, mul(b.w, h));
+      }
+      this.solve(h, h2);
+      const damp = 1 - 0.6 * h, adamp = 1 - 3 * h;
+      for (const b of this.bodies) {
+        b.v = mul(sub(b.x, b.xp), damp / h);
+        let dq = qmul(b.q, qconj(b.qp));
+        if (dq[3] < 0) dq = dq.map(v => -v);
+        b.w = [dq[0] * 2 / h * adamp, dq[1] * 2 / h * adamp, dq[2] * 2 / h * adamp];
+      }
+      this.t += h;
+    }
+  }
+
+  solve(h, h2) {
+    const filt = Math.min(1, h / 0.04);
+    // tape welds hold pieces together
+    for (const l of this.welds) {
+      if (!l.alive) continue;
+      const ra = qrot(l.A.q, l.ra), rb = qrot(l.B.q, l.rb);
+      const d = sub(add(l.A.x, ra), add(l.B.x, rb)), C = len(d);
+      let F = 0;
+      if (C > 1e-9) F = Math.abs(this.posCorr(l.A, ra, l.B, rb, mul(d, 1 / C), C, WELD_COMPL, h2)) / h2;
+      l.load += (F - l.load) * filt;
+      if (l.load > l.prop.pull * (l.creased ? 0.5 : 1)) this.breakLink(l);
+    }
+    // tape stiffness resists bending
+    for (const l of this.bends) {
+      if (!l.alive || l.creased) continue;
+      let e = qmul(qmul(l.A.q, l.qrel), qconj(l.B.q));
+      if (e[3] < 0) e = e.map(v => -v);
+      const s = Math.hypot(e[0], e[1], e[2]);
+      let T = 0;
+      if (s > 1e-9) {
+        const ang = 2 * Math.asin(Math.min(1, s)), n = [e[0] / s, e[1] / s, e[2] / s];
+        const W = this.wRot(l.A, n) + this.wRot(l.B, n) + 1 / l.prop.k / h2;
+        const dl = ang / W;
+        this.angImpulse(l.B, mul(n, dl));
+        this.angImpulse(l.A, mul(n, -dl));
+        T = dl / h2;
+      }
+      l.torque += (T - l.torque) * filt;
+      if (l.torque > l.prop.crease) {
+        l.creased = true; this.creased++;
+        if (this.firstBreakT < 0) this.firstBreakT = this.t;
+      }
+    }
+    // strings only pull
+    for (const s of this.strings) {
+      if (!s.alive) continue;
+      const ra = qrot(s.A.b.q, s.A.r), rb = qrot(s.B.b.q, s.B.r);
+      const d = sub(add(s.A.b.x, ra), add(s.B.b.x, rb)), L = len(d);
+      if (L <= s.L) continue;
+      const dl = this.posCorr(s.A.b, ra, s.B.b, rb, mul(d, 1 / L), L - s.L, 3e-6, h2);
+      if (Math.abs(dl) / h2 > 30) s.alive = false;
+    }
+    if (this.ball) this.ballContacts(h2);
+    // table: nothing passes through, friction holds feet
+    const mu = 0.6;
+    for (const b of this.bodies) {
+      const pts = b.kind === 'ball' ? [qinv(b.q, [0, -b.r, 0])] : b.contacts;
+      for (const lp of pts) {
+        let r = qrot(b.q, lp);
+        const y = b.x[1] + r[1];
+        if (y >= 0) continue;
+        const dn = this.posCorr(b, r, null, null, [0, 1, 0], y, 0, h2);
+        r = qrot(b.q, lp);
+        const now = add(b.x, r), was = add(b.xp, qrot(b.qp, lp));
+        const dt = [now[0] - was[0], 0, now[2] - was[2]], tl = len(dt);
+        if (tl < 1e-12) continue;
+        const nrm = mul(dt, 1 / tl), lim = mu * Math.abs(dn) * this.wPos(b, r, [0, 1, 0]);
+        this.posCorr(b, r, null, null, nrm, Math.min(tl, Math.max(lim, 0)), 0, h2);
+      }
+    }
+  }
+
+  breakLink(l) {
+    l.alive = false; this.broken++;
+    if (this.firstBreakT < 0) this.firstBreakT = this.t;
+  }
+
+  ballContacts(h2) {
+    const B = this.ball, R = B.r;
+    const touch = (b, q, rad, nrmHint) => {
+      let d = sub(B.x, q), L = len(d);
+      if (L < 1e-9) { d = nrmHint; L = 1; }
+      const C = L - (R + rad);
+      if (C >= 0) return;
+      const n = mul(d, 1 / L), rb = mul(n, -R), rp = add(sub(q, b.x), mul(n, rad));
+      this.posCorr(B, rb, b, rp, n, C, 0, h2);
+      // friction between the ball and the piece
+      const pb = add(B.x, rb), pbw = add(B.xp, qrot(B.qp, qinv(B.q, rb)));
+      const lp = qinv(b.q, rp), pp = add(b.x, rp), ppw = add(b.xp, qrot(b.qp, lp));
+      const mv = sub(sub(pb, pbw), sub(pp, ppw)), tg = sub(mv, mul(n, dot(mv, n))), tl = len(tg);
+      if (tl < 1e-12) return;
+      const lim = 0.7 * Math.abs(C);
+      this.posCorr(B, rb, b, rp, mul(tg, 1 / tl), Math.min(tl, lim), 0, h2);
+    };
+    for (const b of this.bodies) {
+      if (b === B) continue;
+      if (b.kind === 'rod') {
+        const u = qrot(b.q, [0, b.L / 2, 0]), a = sub(b.x, u), c = add(b.x, u), ab = sub(c, a);
+        const t = clamp(dot(sub(B.x, a), ab) / dot(ab, ab), 0, 1), q = add(a, mul(ab, t));
+        if (dist(q, B.x) < R + b.r && !this.tapedToBall(b)) touch(b, q, b.r, [0, 1, 0]);
+      } else if (b.kind === 'card') {
+        const l = qinv(b.q, sub(B.x, b.x)), lc = [clamp(l[0], -b.A, b.A), 0, clamp(l[2], -b.B, b.B)];
+        const q = add(b.x, qrot(b.q, lc));
+        if (dist(q, B.x) < R + 0.001 && !this.tapedToBall(b)) touch(b, q, 0.001, qrot(b.q, [0, 1, 0]));
+      }
+    }
+  }
+  tapedToBall(b) {
+    if (!this._tb) { this._tb = new Set(); for (const j of this.joints) if (j.ball) for (const l of j.links) this._tb.add(l.A); }
+    return this._tb.has(b);
+  }
+
+  ballBottom() { return this.ball ? this.ball.x[1] - BALL.r : 0; }
+
+  ballSupported() {
+    if (!this.ball) return false;
+    if (this.joints.some(j => j.ball && j.links.every(l => l.alive))) return true;
+    const B = this.ball;
+    for (const b of this.bodies) {
+      if (b === B) continue;
+      if (b.kind === 'rod') {
+        const u = qrot(b.q, [0, b.L / 2, 0]), a = sub(b.x, u), ab = mul(u, 2);
+        const t = clamp(dot(sub(B.x, a), ab) / dot(ab, ab), 0, 1);
+        if (dist(add(a, mul(ab, t)), B.x) < B.r + b.r + 0.004) return true;
+      } else if (b.kind === 'card') {
+        const l = qinv(b.q, sub(B.x, b.x)), q = add(b.x, qrot(b.q, [clamp(l[0], -b.A, b.A), 0, clamp(l[2], -b.B, b.B)]));
+        if (dist(q, B.x) < B.r + 0.005) return true;
+      }
+    }
+    return false;
+  }
+
+  // current shape of piece k, for drawing: rod -> end points, card -> corners
+  shape(k) {
+    const pc = this.pieces[k];
+    if (pc.t === 'card') { const b = pc.bodies[0]; return b.contacts.map(c => add(b.x, qrot(b.q, c))); }
+    const pts = [];
+    pc.bodies.forEach((b, i) => {
+      const u = qrot(b.q, [0, b.L / 2, 0]);
+      if (i === 0) pts.push(sub(b.x, u));
+      pts.push(add(b.x, u));
+    });
+    return pts;
+  }
+  ballPose() { return this.ball ? { p: this.ball.x, q: this.ball.q } : null; }
+  jointState(j) {
+    const l = j.links[0];
+    const p = l ? add(l.A.x, qrot(l.A.q, l.ra)) : j.pos;
+    return { p, torn: j.links.some(l => !l.alive), creased: j.links.some(l => l.creased) };
+  }
+}
+
+// Hurricane Towers — the 3D workbench, fan test and results table.
+
+{
+const $ = id => document.getElementById(id);
+const cm1 = m => (m * 100).toFixed(1);
+// The kit is fixed for students: no settings to change.
+const KIT = { straw: 10, stick: 8, pipe: 8, card: 8, string: 100, tape: 150, tapeInf: false, ballRule: 'rest', step: 15, max: 45 };
+const KEY = 'hurricane-towers-v1';
+const AREA = 0.25;
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
+
+const S = {
+  design: { pieces: [], ball: null, wraps: {} },
+  settings: { ...KIT },
+  trials: [],
+  tool: 'straw', mode: 'free', cut: { straw: 19.7, stick: 11.4, pipe: 30, roll: 12.7 }, cardFlat: true, turn: 0,
+  plane: 0, start: null, hover: null, history: [], phase: 'build', test: null, fast: false,
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ design: S.design, trials: S.trials }));
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ design: S.design, settings: S.settings, trials: S.trials })); } catch (e) { /* storage may be off */ }
+}
+const limits = () => {
+  const s = S.settings;
+  return { straw: s.straw, stick: s.stick, pipe: s.pipe, card: s.card, string: s.string / 100, tape: s.tapeInf ? Infinity : s.tape };
+};
+const NAMES = { straw: 'straws', stick: 'craft sticks', pipe: 'pipe cleaners', card: 'index cards', string: 'string', tape: 'tape strips' };
+function overLimits(used) {
+  const L = limits(), out = [];
+  for (const k of Object.keys(NAMES)) if (used[k] > L[k] + 1e-3) out.push(k);
+  return out;
+}
+
+// ---------------- three.js scene ----------------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 30);
+camera.position.set(0.24, 0.42, 1.12);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-0.07, 0.14, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 0.12;
+controls.maxDistance = 2.6;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x51626b, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.position.set(0.5, 1.3, 0.7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.1, far: 4 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 1.1), std(0xc79a63));
+table.position.set(-0.12, -0.0205, 0);
+table.receiveShadow = true;
+scene.add(table);
+const mat = new THREE.Mesh(new THREE.PlaneGeometry(AREA * 2, AREA * 2), std(0x2c6b5b, { roughness: 0.95 }));
+mat.rotation.x = -Math.PI / 2;
+mat.position.y = 0.0001;
+mat.receiveShadow = true;
+scene.add(mat);
+const g1 = new THREE.GridHelper(AREA * 2, 50, 0x4f8f7e, 0x4f8f7e); g1.position.y = 0.0002; scene.add(g1);
+const g5 = new THREE.GridHelper(AREA * 2, 10, 0x9fd8c6, 0x9fd8c6); g5.position.y = 0.0003; scene.add(g5);
+
+// building-height plane
+const planeG = new THREE.Group();
+const pg = new THREE.GridHelper(AREA * 2, 10, 0xff7a1a, 0xff7a1a);
+pg.material.transparent = true; pg.material.opacity = 0.55;
+const pm = new THREE.Mesh(new THREE.PlaneGeometry(AREA * 2, AREA * 2), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+pm.rotation.x = -Math.PI / 2;
+planeG.add(pg, pm);
+scene.add(planeG);
+
+// box fan
+const fan = new THREE.Group();
+fan.position.set(-0.4, 0, 0);
+{
+  const fm = std(0x2f3a40, { roughness: 0.6 }), S0 = 0.46, D = 0.09, T = 0.03, cy = 0.255;
+  const bar = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fm); m.position.set(x, y, z); m.castShadow = true; fan.add(m); };
+  bar(D, T, S0, 0, cy - S0 / 2 + T / 2, 0); bar(D, T, S0, 0, cy + S0 / 2 - T / 2, 0);
+  bar(D, S0, T, 0, cy, -S0 / 2 + T / 2); bar(D, S0, T, 0, cy, S0 / 2 - T / 2);
+  bar(0.16, 0.02, 0.06, 0, 0.01, -0.16); bar(0.16, 0.02, 0.06, 0, 0.01, 0.16);
+  const gm = new THREE.MeshStandardMaterial({ color: 0x9aa7ad, metalness: 0.5, roughness: 0.4 });
+  for (const r of [0.05, 0.1, 0.15, 0.2]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0016, 6, 48), gm);
+    ring.rotation.y = Math.PI / 2; ring.position.set(D / 2, cy, 0); fan.add(ring);
+  }
+  const blades = new THREE.Group(); blades.position.set(0, cy, 0);
+  const bm = std(0x5a7d8c, { roughness: 0.5, side: THREE.DoubleSide });
+  for (let k = 0; k < 5; k++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.17, 0.07), bm);
+    const arm = new THREE.Group(); arm.rotation.x = k * Math.PI * 2 / 5;
+    b.position.y = 0.1; b.rotation.y = 0.35; arm.add(b); blades.add(arm);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), std(0x222a2e));
+  hub.rotation.z = Math.PI / 2; blades.add(hub);
+  fan.add(blades);
+  fan.userData.blades = blades;
+}
+scene.add(fan);
+
+// ruler
+function rulerTexture() {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 1536;
+  const g = c.getContext('2d'), px = 1536 / 60;
+  g.fillStyle = '#f7e38a'; g.fillRect(0, 0, 96, 1536);
+  g.fillStyle = '#1c2a30'; g.font = 'bold 30px Verdana, sans-serif'; g.textAlign = 'left';
+  for (let i = 0; i <= 60; i++) {
+    const y = 1536 - i * px, w = i % 5 === 0 ? 40 : 20;
+    g.fillRect(0, y - 1.5, w, 3);
+    if (i % 5 === 0 && i > 0 && i < 60) g.fillText(String(i), 44, y + 11);
+    for (let h = 1; h < 2; h++) g.fillRect(0, y + px / 2 - 1, 10, 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const ruler = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.004), [std(0xd9c46c), std(0xd9c46c), std(0xd9c46c), std(0xd9c46c), new THREE.MeshStandardMaterial({ map: rulerTexture(), roughness: 0.7 }), std(0xd9c46c)]);
+ruler.position.set(0.2, 0.3, -0.26);
+ruler.rotation.y = -0.15;
+ruler.castShadow = true;
+scene.add(ruler);
+
+// textures for card and ball
+function cardTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 308;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffdf7'; g.fillRect(0, 0, 512, 308);
+  g.strokeStyle = '#e05252'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 60); g.lineTo(512, 60); g.stroke();
+  g.strokeStyle = '#9cc8f0'; g.lineWidth = 2;
+  for (let y = 100; y < 308; y += 36) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function ballTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d6e04a'; g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; g.fillRect(Math.random() * 512, Math.random() * 256, 2, 2); }
+  g.strokeStyle = '#f4f6ea'; g.lineWidth = 9; g.beginPath();
+  for (let x = 0; x <= 512; x += 4) { const y = 128 + 70 * Math.sin(x / 512 * Math.PI * 4); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const STRAW_COLORS = [0x4dabf7, 0xff6b6b, 0x51cf66, 0xffc61a, 0xcc5de8, 0x20c997];
+const MAT = {
+  straw: STRAW_COLORS.map(c => std(c, { roughness: 0.45 })),
+  stick: std(0xe2b77a, { roughness: 0.85 }),
+  pipe: std(0x9b5de5, { roughness: 1 }),
+  roll: std(0xf4f0e2, { roughness: 0.9 }),
+  card: new THREE.MeshStandardMaterial({ map: cardTexture(), roughness: 0.9 }),
+  string: std(0xd9480f, { roughness: 0.9 }),
+  ball: new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.95 }),
+  tape: std(0xc9d0d3, { roughness: 0.35 }),
+  twist: std(0x7d3fc4, { roughness: 0.9 }),
+  creased: std(0xff9f1a, { roughness: 0.5 }),
+  torn: std(0xe03131, { roughness: 0.5, emissive: 0x5a0000 }),
+};
+const GEO = { cyl: new THREE.CylinderGeometry(1, 1, 1, 14), box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.SphereGeometry(BALL.r, 40, 28), dot: new THREE.SphereGeometry(1, 14, 10) };
+
+// ---------------- meshes for a design ----------------
+const pieceGroup = new THREE.Group(); scene.add(pieceGroup);
+const jointGroup = new THREE.Group(); scene.add(jointGroup);
+const ghostGroup = new THREE.Group(); scene.add(ghostGroup);
+let ballMesh = null;
+let pieceParts = []; // per piece: array of meshes (one per physics body)
+
+const vec = a => new THREE.Vector3(a[0], a[1], a[2]);
+const tq = q => new THREE.Quaternion(q[0], q[1], q[2], q[3]);
+function rodMatrix(t, a, b) {
+  const d = V.sub(b, a), L = Math.max(V.len(d), 1e-4), u = V.mul(d, 1 / L), mid = V.mul(V.add(a, b), 0.5);
+  const m = new THREE.Matrix4();
+  if (t === 'stick') {
+    let X = V.cross(u, [0, 1, 0]);
+    if (V.len(X) < 1e-3) X = [1, 0, 0];
+    X = V.mul(X, 1 / V.len(X));
+    const Z = V.cross(X, u);
+    m.makeBasis(vec(X), vec(u), vec(Z)).scale(new THREE.Vector3(0.010, L, 0.0022));
+  } else {
+    const r = t === 'string' ? 0.0011 : MATS[t].rad;
+    m.compose(new THREE.Vector3(), tq(Q.qFromTo([0, 1, 0], u)), new THREE.Vector3(r, L, r));
+  }
+  m.setPosition(vec(mid));
+  return m;
+}
+function cardMatrix(pc) {
+  const n = V.cross(pc.v, pc.u);
+  return new THREE.Matrix4().makeBasis(vec(pc.u), vec(n), vec(pc.v)).scale(new THREE.Vector3(CARD.w, 0.0012, CARD.h)).setPosition(vec(pc.c));
+}
+function meshFor(pc, i, material) {
+  const parts = [];
+  const add = (geo, m, mtx) => {
+    const mesh = new THREE.Mesh(geo, material || m);
+    mesh.matrixAutoUpdate = false; mesh.matrix.copy(mtx); mesh.castShadow = true; mesh.userData.pi = i;
+    parts.push(mesh); return mesh;
+  };
+  if (pc.t === 'card') add(GEO.box, MAT.card, cardMatrix(pc));
+  else if (pc.t === 'pipe') { const mid = V.mul(V.add(pc.a, pc.b), 0.5); add(GEO.cyl, MAT.pipe, rodMatrix('pipe', pc.a, mid)); add(GEO.cyl, MAT.pipe, rodMatrix('pipe', mid, pc.b)); }
+  else if (pc.t === 'straw') add(GEO.cyl, MAT.straw[i % STRAW_COLORS.length], rodMatrix('straw', pc.a, pc.b));
+  else if (pc.t === 'stick') add(GEO.box, MAT.stick, rodMatrix('stick', pc.a, pc.b));
+  else add(GEO.cyl, MAT[pc.t], rodMatrix(pc.t, pc.a, pc.b));
+  return parts;
+}
+function ballMeshAt(p, material) {
+  const m = new THREE.Mesh(GEO.ball, material || MAT.ball);
+  m.position.set(p[0], p[1], p[2]); m.castShadow = true; m.userData.ball = true;
+  m.matrixAutoUpdate = false; m.updateMatrix();
+  return m;
+}
+function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
+
+let INFO = analyze(S.design, S.settings);
+let SNAPS = [];
+function rebuild() {
+  INFO = analyze(S.design, S.settings);
+  clearGroup(pieceGroup); clearGroup(jointGroup);
+  pieceParts = S.design.pieces.map((pc, i) => { const parts = meshFor(pc, i); parts.forEach(p => pieceGroup.add(p)); return parts; });
+  if (ballMesh) scene.remove(ballMesh);
+  ballMesh = S.design.ball ? ballMeshAt(S.design.ball) : null;
+  if (ballMesh) scene.add(ballMesh);
+  for (const j of INFO.joints) jointGroup.add(dotMesh(j.pos, j.twisted ? MAT.twist : MAT.tape, 0.0052 * (1 + 0.28 * j.wraps)));
+  if (S.design.ball && S.settings.ballRule === 'tape') for (const c of INFO.contacts) jointGroup.add(dotMesh(c.q, MAT.tape, 0.0045));
+  // snap points
+  SNAPS = [];
+  S.design.pieces.forEach((pc, i) => {
+    if (isRod(pc.t)) SNAPS.push({ p: pc.a, pi: i }, { p: pc.b, pi: i });
+    else if (pc.t === 'card') { const c = cardCorners(pc); c.forEach(p => SNAPS.push({ p, pi: i })); for (let k = 0; k < 4; k++) SNAPS.push({ p: V.mul(V.add(c[k], c[(k + 1) % 4]), 0.5), pi: i }); SNAPS.push({ p: pc.c, pi: i }); }
+  });
+  for (const j of INFO.joints) SNAPS.push({ p: j.pos, joint: j });
+}
+function dotMesh(p, material, r) {
+  const m = new THREE.Mesh(GEO.dot, material);
+  m.position.set(p[0], p[1], p[2]); m.scale.setScalar(r);
+  return m;
+}
+
+// ---------------- labels ----------------
+const tip = $('tip');
+const hLabel = document.createElement('div');
+hLabel.id = 'hlabel';
+Object.assign(hLabel.style, { position: 'absolute', pointerEvents: 'none', background: '#ff7a1a', color: '#3a1700', fontWeight: '800', borderRadius: '8px', padding: '2px 8px', fontSize: '14px', transform: 'translate(10px,-50%)', whiteSpace: 'nowrap', display: 'none' });
+$('stage').appendChild(hLabel);
+const hLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const hLine = new THREE.Line(hLineGeo, new THREE.LineDashedMaterial({ color: 0xff7a1a, dashSize: 0.006, gapSize: 0.004 }));
+scene.add(hLine);
+function screen(p) {
+  const v = vec(p).project(camera), r = renderer.domElement.getBoundingClientRect();
+  return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height, v.z];
+}
+function showTip(p, text) {
+  if (!p) { tip.style.display = 'none'; return; }
+  const s = screen(p);
+  tip.style.display = 'block'; tip.style.left = s[0] + 'px'; tip.style.top = s[1] + 'px'; tip.textContent = text;
+}
+function heightMarker(center) {
+  if (!center) { hLine.visible = false; hLabel.style.display = 'none'; return; }
+  const bottom = center[1] - BALL.r, x = center[0] + BALL.r + 0.012, z = center[2];
+  hLineGeo.setFromPoints([new THREE.Vector3(x, 0, z), new THREE.Vector3(x, Math.max(bottom, 0), z)]);
+  hLine.computeLineDistances(); hLine.visible = true;
+  const s = screen([x, Math.max(bottom, 0) / 2, z]);
+  hLabel.style.display = 'block'; hLabel.style.left = s[0] + 'px'; hLabel.style.top = s[1] + 'px';
+  hLabel.textContent = cm1(Math.max(bottom, 0)) + ' cm';
+}
+
+// ---------------- building ----------------
+const ray = new THREE.Raycaster();
+function pointer(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1, sx: e.clientX - r.left, sy: e.clientY - r.top };
+}
+function snap(e, allowPlane = true) {
+  const n = pointer(e);
+  let best = null, bd = 15;
+  for (const s of SNAPS) {
+    if (S.start && V.dist(s.p, S.start.p) < 1e-4) continue;
+    const q = screen(s.p);
+    if (q[2] > 1) continue;
+    const d = Math.hypot(q[0] - n.sx, q[1] - n.sy);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (best) return { p: best.p.slice(), kind: 'point', pi: best.pi };
+  ray.setFromCamera(new THREE.Vector2(n.x, n.y), camera);
+  for (const h of ray.intersectObjects(pieceGroup.children, false)) {
+    const pi = h.object.userData.pi, pc = S.design.pieces[pi];
+    if (!pc || pc.t === 'string') continue;
+    const c = closest(pc, [h.point.x, h.point.y, h.point.z]);
+    let q = c.q;
+    if (isRod(pc.t)) {
+      const L = V.dist(pc.a, pc.b), t = Math.min(1, Math.round(c.t * L / 0.005) * 0.005 / L);
+      q = V.add(pc.a, V.mul(V.sub(pc.b, pc.a), t));
+    } else if (pc.t === 'card') {
+      const k = cardCorners(pc), su = x => Math.round(x / 0.005) * 0.005;
+      q = V.add(k[0], V.add(V.mul(pc.u, su(c.u * CARD.w)), V.mul(pc.v, su(c.v * CARD.h))));
+    }
+    return { p: q, kind: 'piece', pi };
+  }
+  if (!allowPlane) return null;
+  const o = ray.ray.origin, d = ray.ray.direction, t = (S.plane - o.y) / d.y;
+  if (!(t > 0)) return null;
+  const x = Math.round((o.x + d.x * t) / 0.01) * 0.01, z = Math.round((o.z + d.z * t) / 0.01) * 0.01;
+  if (Math.abs(x) > AREA + 1e-6 || Math.abs(z) > AREA + 1e-6) return null;
+  return { p: [x, S.plane, z], kind: 'plane' };
+}
+
+const MAXLEN = { straw: MATS.straw.len, stick: MATS.stick.len, pipe: MATS.pipe.len, roll: MATS.roll.len };
+function cardAt(p) {
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], t = S.turn % (S.cardFlat ? 2 : 4);
+  if (S.cardFlat) return { t: 'card', c: p.slice(), u: t ? Z : X, v: t ? X : Z };
+  const opts = [[X, Y, CARD.h], [Z, Y, CARD.h], [Y, X, CARD.w], [Y, Z, CARD.w]], [u, v, H] = opts[t];
+  return { t: 'card', c: V.add(p, [0, H / 2, 0]), u, v };
+}
+// what would be placed for the current pointer position
+function proposal(h) {
+  const tool = S.tool;
+  if (!h) return null;
+  if (tool in MAXLEN) {
+    if (S.mode === 'up') return { piece: { t: tool, a: h.p, b: V.add(h.p, [0, S.cut[tool] / 100, 0]) } };
+    if (!S.start) return null;
+    let b = h.p, clipped = false;
+    const d = V.sub(b, S.start.p), L = V.len(d);
+    if (L > MAXLEN[tool] + 1e-6) { b = V.add(S.start.p, V.mul(d, MAXLEN[tool] / L)); clipped = true; }
+    return { piece: { t: tool, a: S.start.p, b }, clipped };
+  }
+  if (tool === 'card') return { piece: cardAt(h.p) };
+  if (tool === 'string') {
+    if (!S.start || h.kind === 'plane') return null;
+    return { piece: { t: 'string', a: S.start.p, b: h.p } };
+  }
+  if (tool === 'ball') {
+    const lift = h.kind === 'plane' ? 0 : (S.design.pieces[h.pi] ? pieceRad(S.design.pieces[h.pi]) : 0);
+    return { ball: V.add(h.p, [0, BALL.r + lift + 0.0005, 0]) };
+  }
+  return null;
+}
+function check(prop) {
+  if (!prop) return { ok: false };
+  if (prop.piece) {
+    const pc = prop.piece;
+    if (pc.t !== 'card' && V.dist(pc.a, pc.b) < 0.01) return { ok: false, msg: 'Too short. Pick a point farther away.' };
+    const pts = pc.t === 'card' ? cardCorners(pc) : [pc.a, pc.b];
+    if (pts.some(p => p[1] < -1e-4)) return { ok: false, msg: 'A piece can’t go into the table.' };
+    if (pts.some(p => Math.abs(p[0]) > AREA + 0.07 || Math.abs(p[2]) > AREA + 0.07)) return { ok: false, msg: 'Keep your tower on the green building mat.' };
+    if (pts.some(p => p[1] > 1.2)) return { ok: false, msg: 'That is higher than the fan can reach.' };
+  }
+  const D = { ...S.design, pieces: prop.piece ? [...S.design.pieces, prop.piece] : S.design.pieces, ball: prop.ball || S.design.ball };
+  const now = INFO.used, next = analyze(D, S.settings).used;
+  const over = overLimits(next).filter(k => next[k] > now[k] + 1e-9);
+  if (over.length) return { ok: false, msg: `Not enough ${NAMES[over[0]]} left for that.` };
+  return { ok: true };
+}
+
+const GHOST_OK = new THREE.MeshStandardMaterial({ color: 0x2fb36b, transparent: true, opacity: 0.55, depthWrite: false });
+const GHOST_BAD = new THREE.MeshStandardMaterial({ color: 0xe03131, transparent: true, opacity: 0.55, depthWrite: false });
+const MARK = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false }));
+MARK.renderOrder = 10;
+const START = new THREE.Mesh(new THREE.SphereGeometry(0.005, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
+START.renderOrder = 10;
+const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const guide = new THREE.Line(guideGeo, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.005, gapSize: 0.004, transparent: true, opacity: 0.8 }));
+let lastMove = null, hoverPiece = null;
+
+function setHint(t) { $('hint').textContent = t; }
+function baseHint() {
+  const t = S.tool, name = { straw: 'straw', stick: 'craft stick', pipe: 'pipe cleaner', roll: 'rolled index card' }[t];
+  if (name) {
+    if (S.mode === 'up') return `Click where the ${name} should stand. It goes straight up ${S.cut[t]} cm.`;
+    return S.start ? `Click where the ${name} ends. Raise or lower the building height (▲▼) to reach up into the air.` : `Click where the ${name} starts — on the mat or on another piece.`;
+  }
+  if (t === 'card') return S.cardFlat ? 'Click to lay an index card flat. Press Turn (or R) to turn it.' : 'Click where the bottom edge of the standing card goes. Press Turn (or R) to turn it.';
+  if (t === 'string') return S.start ? 'Click another piece to tie the other end. String only pulls; it can’t push.' : 'Click a piece to tie one end of the string.';
+  if (t === 'ball') return S.settings.ballRule === 'tape' ? 'Click the top of your tower to put the tennis ball there. Tape will hold it where it touches.' : 'Click the top of your tower to set the tennis ball there. No tape on the ball: it has to sit in a holder.';
+  if (t === 'tape') return 'Click a tape joint (grey dot) to wrap it again. Each wrap makes it stronger and uses a strip.';
+  if (t === 'erase') return 'Click a piece or the ball to take it off.';
+  return '';
+}
+
+function updateHover(e) {
+  if (S.phase !== 'build') return;
+  lastMove = e;
+  clearGroup(ghostGroup);
+  MARK.visible = false; guide.visible = false;
+  START.visible = !!S.start;
+  if (S.start) START.position.set(...S.start.p);
+  if (hoverPiece) { hoverPiece.forEach(m => { m.material = m.userData.mat; }); hoverPiece = null; }
+  let msg = baseHint();
+  showTip(null);
+  if (S.tool === 'erase') {
+    const n = pointer(e); ray.setFromCamera(new THREE.Vector2(n.x, n.y), camera);
+    const objs = [...pieceGroup.children]; if (ballMesh) objs.push(ballMesh);
+    const h = ray.intersectObjects(objs, false)[0];
+    if (h) {
+      const parts = h.object.userData.ball ? [ballMesh] : pieceParts[h.object.userData.pi];
+      parts.forEach(m => { m.userData.mat = m.material; m.material = GHOST_BAD; });
+      hoverPiece = parts;
+    }
+    setHint(msg); return;
+  }
+  if (S.tool === 'tape') {
+    const n = pointer(e);
+    let best = null, bd = 18;
+    for (const j of INFO.joints) { const q = screen(j.pos), d = Math.hypot(q[0] - n.sx, q[1] - n.sy); if (d < bd) { bd = d; best = j; } }
+    S.hover = best;
+    if (best) {
+      MARK.position.set(...best.pos); MARK.visible = true;
+      showTip(best.pos, best.twisted ? 'Twisted pipe cleaner joint' : `${best.strips} strip${best.strips === 1 ? '' : 's'} of tape here`);
+    }
+    setHint(msg); return;
+  }
+  const h = snap(e, S.tool !== 'string');
+  S.hover = h;
+  if (!h) { setHint(msg); return; }
+  MARK.position.set(...h.p); MARK.visible = true;
+  const prop = proposal(h), ok = check(prop);
+  if (prop && prop.piece) meshFor(prop.piece, -1, ok.ok ? GHOST_OK : GHOST_BAD).forEach(m => { m.castShadow = false; ghostGroup.add(m); });
+  if (prop && prop.ball) { const b = ballMeshAt(prop.ball, ok.ok ? GHOST_OK : GHOST_BAD); b.castShadow = false; ghostGroup.add(b); }
+  if (S.start && S.tool in MAXLEN && S.mode === 'free') {
+    guideGeo.setFromPoints([vec(S.start.p), vec(V.add(S.start.p, [0, 0.45, 0]))]); guide.computeLineDistances(); guide.visible = true;
+  }
+  if (prop && prop.piece && prop.piece.t !== 'card' && (S.start || S.mode === 'up')) {
+    showTip(prop.piece.b, `${cm1(V.dist(prop.piece.a, prop.piece.b))} cm long${prop.clipped ? ' (longest piece)' : ''}`);
+  } else showTip(h.p, `${cm1(h.p[1])} cm high`);
+  if (prop && !ok.ok && ok.msg) msg = ok.msg;
+  setHint(msg);
+}
+
+function commit(fn) {
+  S.history.push(JSON.stringify(S.design));
+  if (S.history.length > 80) S.history.shift();
+  fn();
+  afterChange();
+}
+function afterChange() {
+  rebuild(); panel(); save();
+  if (lastMove) updateHover(lastMove);
+}
+
+function click(e) {
+  if (S.phase !== 'build') return;
+  updateHover(e);
+  const tool = S.tool;
+  if (tool === 'erase') {
+    const n = pointer(e); ray.setFromCamera(new THREE.Vector2(n.x, n.y), camera);
+    const objs = [...pieceGroup.children]; if (ballMesh) objs.push(ballMesh);
+    const h = ray.intersectObjects(objs, false)[0];
+    if (!h) return;
+    hoverPiece = null;
+    if (h.object.userData.ball) commit(() => { S.design.ball = null; });
+    else commit(() => { S.design.pieces.splice(h.object.userData.pi, 1); });
+    return;
+  }
+  if (tool === 'tape') {
+    const j = S.hover;
+    if (!j || !j.pos) return;
+    const w = S.design.wraps[j.key] || 0, next = w >= 3 ? 0 : w + 1;
+    const D = { ...S.design, wraps: { ...S.design.wraps, [j.key]: next } };
+    if (next > w && overLimits(analyze(D, S.settings).used).includes('tape')) { setHint('Not enough tape left to wrap that joint.'); return; }
+    commit(() => { S.design.wraps[j.key] = next; if (!next) delete S.design.wraps[j.key]; });
+    return;
+  }
+  const h = S.hover;
+  if (!h) return;
+  if ((tool in MAXLEN && S.mode === 'free') || tool === 'string') {
+    if (!S.start) {
+      if (tool === 'string' && h.kind === 'plane') return;
+      S.start = h;
+      if (h.kind !== 'plane') setPlane(Math.round(h.p[1] * 1000) / 1000);
+      updateHover(e);
+      return;
+    }
+  }
+  const prop = proposal(h), ok = check(prop);
+  if (!prop) return;
+  if (!ok.ok) { setHint(ok.msg || 'That piece can’t go there.'); return; }
+  commit(() => {
+    if (prop.piece) S.design.pieces.push(round(prop.piece));
+    if (prop.ball) S.design.ball = prop.ball.map(v => Math.round(v * 10000) / 10000);
+    S.start = null;
+  });
+}
+function round(pc) {
+  const r = p => p.map(v => Math.round(v * 10000) / 10000);
+  const o = { ...pc };
+  for (const k of ['a', 'b', 'c']) if (o[k]) o[k] = r(o[k]);
+  return o;
+}
+function setPlane(y) {
+  S.plane = Math.max(0, Math.min(1, y));
+  planeG.position.y = S.plane; planeG.visible = S.plane > 0.0005 && S.phase === 'build';
+  $('planeVal').textContent = (Math.round(S.plane * 1000) / 10) + ' cm';
+}
+
+// pointer: a click places, a drag turns the view
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (downAt && downAt.b === 0 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) click(e);
+  downAt = null;
+});
+renderer.domElement.addEventListener('pointermove', e => { if (!downAt) updateHover(e); });
+renderer.domElement.addEventListener('pointerleave', () => { clearGroup(ghostGroup); MARK.visible = false; showTip(null); });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+scene.add(MARK, START, guide);
+
+// ---------------- tools & options ----------------
+function selectTool(t) {
+  S.tool = t; S.start = null;
+  document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  options();
+  setHint(baseHint());
+  clearGroup(ghostGroup); START.visible = false;
+}
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => selectTool(b.dataset.tool)));
+function options() {
+  const o = $('opts'), t = S.tool;
+  if (t in MAXLEN) {
+    const max = Math.round(MAXLEN[t] * 1000) / 10;
+    o.innerHTML = `<div class="seg" role="group" aria-label="How to place"><button data-m="free" aria-pressed="${S.mode === 'free'}">Point to point</button><button data-m="up" aria-pressed="${S.mode === 'up'}">Straight up</button></div>` +
+      (S.mode === 'up' ? `<label>Cut length: <b id="cutV">${S.cut[t]} cm</b><input type="range" id="cutR" min="2" max="${max}" step="0.5" value="${S.cut[t]}"></label>` : `<div class="note">Longest piece: ${max} cm. A shorter piece is cut with scissors and the rest can still be used.</div>`);
+    o.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.m; S.start = null; options(); setHint(baseHint()); }));
+    const r = $('cutR');
+    if (r) r.addEventListener('input', () => { S.cut[t] = +r.value; $('cutV').textContent = r.value + ' cm'; setHint(baseHint()); });
+  } else if (t === 'card') {
+    o.innerHTML = `<div class="seg" role="group" aria-label="Card position"><button data-f="1" aria-pressed="${S.cardFlat}">Lay flat</button><button data-f="0" aria-pressed="${!S.cardFlat}">Stand up</button></div><button class="ibtn" id="turnBtn">Turn card (R)</button><div class="note">An index card is ${cm1(CARD.w)} × ${cm1(CARD.h)} cm. Roll one into a tube with the Rolled card tool.</div>`;
+    o.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { S.cardFlat = b.dataset.f === '1'; S.turn = 0; options(); setHint(baseHint()); }));
+    $('turnBtn').addEventListener('click', turnCard);
+  } else {
+    const notes = {
+      string: 'Tie string between two pieces. It holds when pulled tight, like a guy wire, but it can’t push.',
+      ball: 'The ball can only sit on top of the tower, with no tape on it. Build it a holder so it can’t roll off.',
+      tape: 'Wrapped joints are harder to bend or pull apart. Click a joint again after 3 wraps to remove the extra tape.',
+      erase: 'Removed pieces go back in your kit.',
+    };
+    o.innerHTML = `<div class="note">${notes[t] || ''}</div>`;
+  }
+}
+function turnCard() { S.turn = (S.turn + 1) % 4; if (lastMove) updateHover(lastMove); }
+
+// building height buttons (hold to repeat)
+function holdRepeat(btn, fn) {
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); t1 = setTimeout(() => { t2 = setInterval(fn, 70); }, 350); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(x => btn.addEventListener(x, stop));
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+}
+const nudge = d => { setPlane(Math.round((S.plane + d) * 100) / 100); if (lastMove) updateHover(lastMove); };
+holdRepeat($('upBtn'), () => nudge(0.01));
+holdRepeat($('dnBtn'), () => nudge(-0.01));
+$('undoBtn').addEventListener('click', undo);
+function undo() {
+  if (S.phase !== 'build') return;
+  if (S.start) { S.start = null; if (lastMove) updateHover(lastMove); return; }
+  const prev = S.history.pop();
+  if (!prev) return;
+  S.design = JSON.parse(prev);
+  afterChange();
+}
+$('rotBtn').addEventListener('click', () => {
+  const pts = [];
+  S.design.pieces.forEach(pc => pc.t === 'card' ? pts.push(pc.c) : pts.push(pc.a, pc.b));
+  if (S.design.ball) pts.push(S.design.ball);
+  if (!pts.length) return;
+  const cx = Math.round(pts.reduce((s, p) => s + p[0], 0) / pts.length * 100) / 100, cz = Math.round(pts.reduce((s, p) => s + p[2], 0) / pts.length * 100) / 100;
+  const c = Math.SQRT1_2, s = Math.SQRT1_2;
+  const R = p => [cx + (p[0] - cx) * c - (p[2] - cz) * s, p[1], cz + (p[0] - cx) * s + (p[2] - cz) * c];
+  const Rv = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c];
+  commit(() => {
+    S.design.pieces = S.design.pieces.map(pc => pc.t === 'card' ? round({ ...pc, c: R(pc.c), u: Rv(pc.u), v: Rv(pc.v) }) : round({ ...pc, a: R(pc.a), b: R(pc.b) }));
+    if (S.design.ball) S.design.ball = round({ c: R(S.design.ball) }).c;
+    const w = {};
+    for (const [k, n] of Object.entries(S.design.wraps)) w[posKey(R(k.split(',').map(v => v / 1000)))] = n;
+    S.design.wraps = w;
+  });
+});
+$('clearBtn').addEventListener('click', () => ask('Start over?', 'This removes every piece of your tower. You can press Undo to bring it back.', () => commit(() => { S.design = { pieces: [], ball: null, wraps: {} }; setPlane(0); })));
+
+window.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(); }
+  else if (k === 'escape') { S.start = null; if (lastMove) updateHover(lastMove); }
+  else if (k === 'e' || k === 'pageup') { e.preventDefault(); nudge(0.01); }
+  else if (k === 'q' || k === 'pagedown') { e.preventDefault(); nudge(-0.01); }
+  else if (k === 'r' && S.tool === 'card') turnCard();
+});
+
+// ---------------- side panel ----------------
+function fmt(n) { return Math.round(n * 10) / 10; }
+function panel() {
+  const L = limits(), u = INFO.used;
+  const left = k => Math.max(0, fmt(L[k] - u[k]));
+  const set = (k, txt, out) => document.querySelectorAll(`[data-left="${k}"]`).forEach(el => { el.textContent = txt; el.classList.toggle('out', !!out); });
+  for (const k of ['straw', 'stick', 'pipe']) set(k, left(k) > 0 ? `${left(k)} left` : 'None left', left(k) <= 0);
+  set('card', left('card') > 0 ? `${left('card')} cards left` : 'No cards left', left('card') <= 0);
+  set('card2', left('card') > 0 ? `${left('card')} cards left` : 'No cards left', left('card') <= 0);
+  set('string', `${Math.max(0, Math.round((L.string - u.string) * 100))} cm left`, L.string - u.string < 0.01);
+  set('tape', L.tape === Infinity ? 'Unlimited' : `${Math.max(0, L.tape - u.tape)} strips left`, L.tape - u.tape <= 0);
+  $('tapeUsed').textContent = L.tape === Infinity ? `${u.tape} strips` : `${u.tape} of ${L.tape} strips`;
+  const chips = [];
+  if (u.straw) chips.push(`${fmt(u.straw)} straws`);
+  if (u.stick) chips.push(`${fmt(u.stick)} craft sticks`);
+  if (u.pipe) chips.push(`${fmt(u.pipe)} pipe cleaners`);
+  if (u.card) chips.push(`${fmt(u.card)} index cards`);
+  if (u.string) chips.push(`${Math.round(u.string * 100)} cm string`);
+  $('usedChips').innerHTML = chips.map(c => `<span>${c}</span>`).join('');
+  const b = S.design.ball;
+  $('towerH').innerHTML = b ? `${cm1(Math.max(0, b[1] - BALL.r))} <small>cm</small>` : `– <small>add the tennis ball</small>`;
+  const over = overLimits(u);
+  $('towerWarn').textContent = over.length ? `This design uses more ${over.map(k => NAMES[k]).join(' and ')} than your kit has.` : '';
+  $('stepLbl').textContent = S.settings.step; $('maxLbl').textContent = S.settings.max;
+  trialsTable();
+}
+function trialsTable() {
+  const tb = $('trials').tBodies[0];
+  tb.innerHTML = S.trials.map(t => `<tr><td class="n">${t.n}</td><td class="n">${t.h.toFixed(1)} cm</td><td>${t.fan}</td><td class="n">${t.secs.toFixed(1)}</td><td class="n">${t.score}</td><td>${t.what}${t.rain ? ' (rain)' : ''}</td></tr>`).join('');
+  $('noTrials').style.display = S.trials.length ? 'none' : 'block';
+}
+addEventListener('claude:export', e => e.detail.setRows('#trials', S.trials.map(t => ({ 'Trial': String(t.n), 'Height (cm)': t.h.toFixed(1), 'Fan speed': t.fan, 'Seconds': t.secs.toFixed(1), 'Score': String(t.score), 'What happened': t.what + (t.rain ? ' (rain)' : '') }))));
+$('copyBtn').addEventListener('click', async () => {
+  const rows = [['Trial', 'Height (cm)', 'Fan speed', 'Seconds', 'Score', 'What happened'], ...S.trials.map(t => [t.n, t.h.toFixed(1), t.fan, t.secs.toFixed(1), t.score, t.what + (t.rain ? ' (rain)' : '')])];
+  try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); $('copyBtn').textContent = 'Copied'; }
+  catch (e) { $('copyBtn').textContent = 'Copy blocked'; }
+  setTimeout(() => { $('copyBtn').textContent = 'Copy table'; }, 1600);
+});
+$('clrTrials').addEventListener('click', () => ask('Clear the trials table?', 'This removes every result in the table.', () => { S.trials = []; save(); trialsTable(); }));
+
+// ---------------- dialogs ----------------
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target.closest('[data-close]')) d.close(); }));
+let askFn = null;
+function ask(t, p, fn) { $('askT').textContent = t; $('askP').textContent = p; askFn = fn; $('askDlg').showModal(); }
+$('askOk').addEventListener('click', () => { $('askDlg').close(); if (askFn) askFn(); askFn = null; });
+$('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
+$('codeBtn').addEventListener('click', () => {
+  $('codeTxt').value = btoa(unescape(encodeURIComponent(JSON.stringify(S.design))));
+  $('codeMsg').textContent = '';
+  $('codeDlg').showModal();
+});
+$('codeCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('codeTxt').value); $('codeMsg').textContent = 'Code copied.'; }
+  catch (e) { $('codeTxt').select(); $('codeMsg').textContent = 'Press Ctrl+C to copy the selected code.'; }
+});
+$('codeLoad').addEventListener('click', () => {
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob($('codeTxt').value.trim()))));
+    if (!Array.isArray(d.pieces)) throw new Error('bad');
+    const ok = d.pieces.every(p => typeof p.t === 'string' && (p.t === 'card' ? [p.c, p.u, p.v] : [p.a, p.b]).every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)));
+    if (!ok) throw new Error('bad');
+    commit(() => { S.design = { pieces: d.pieces, ball: Array.isArray(d.ball) ? d.ball : null, wraps: d.wraps || {} }; });
+    $('codeDlg').close();
+  } catch (e) { $('codeMsg').textContent = 'That code didn’t work. Check that you copied all of it.'; }
+});
+
+// ---------------- the fan test ----------------
+let sim = null, simParts = [], simJoints = [], simStrings = [], body0 = new Map();
+const testMode = () => document.querySelector('input[name=tmode]:checked').value;
+$('goBtn').addEventListener('click', startTest);
+$('againBtn').addEventListener('click', startTest);
+$('backBtn').addEventListener('click', backToBuild);
+$('stopBtn').addEventListener('click', () => { if (S.phase === 'load' || S.phase === 'fan') finish({ stopped: true }); else backToBuild(); });
+$('fastBtn').addEventListener('click', () => { S.fast = !S.fast; $('fastBtn').setAttribute('aria-pressed', String(S.fast)); $('fastBtn').textContent = S.fast ? '1× speed' : '2× speed'; });
+
+function goProblem() {
+  if (!S.design.pieces.length) return 'Build a tower first.';
+  if (!S.design.ball) return 'Put the tennis ball on your tower first.';
+  if (S.design.ball[1] - BALL.r < 0.02) return 'The ball has to be held up off the table.';
+  const over = overLimits(INFO.used);
+  if (over.length) return `This design uses more ${NAMES[over[0]]} than your kit has.`;
+  return '';
+}
+function startTest() {
+  const p = goProblem();
+  $('goWarn').textContent = p;
+  if (p) return;
+  S.start = null;
+  clearGroup(ghostGroup); MARK.visible = false; START.visible = false; guide.visible = false; showTip(null);
+  sim = new Sim(S.design, { ballRule: S.settings.ballRule, rain: $('rainChk').checked, seed: Math.random() * 100 });
+  body0 = new Map(sim.bodies.map(b => [b, new THREE.Matrix4().compose(vec(b.x), tq(b.q), new THREE.Vector3(1, 1, 1)).invert()]));
+  // meshes follow their physics bodies
+  clearGroup(pieceGroup); clearGroup(jointGroup);
+  simParts = S.design.pieces.map((pc, i) => {
+    const parts = meshFor(pc, i);
+    parts.forEach(m => { m.userData.base = m.matrix.clone(); pieceGroup.add(m); });
+    return parts;
+  });
+  if (ballMesh) { ballMesh.userData.base = ballMesh.matrix.clone(); }
+  simJoints = sim.joints.map(j => { const m = dotMesh(j.pos, j.links.length && j.links[0].prop.pull < 2 ? MAT.twist : MAT.tape, 0.0052); jointGroup.add(m); return m; });
+  simStrings = sim.strings;
+  S.phase = 'load';
+  S.test = { mode: testMode(), lvlSel: +$('lvlSel').value, rain: $('rainChk').checked, t: 0, fanT: 0, H0: 0, lean0: null, after: 0, lvl: 0 };
+  document.body.classList.add('busy');
+  $('buildbar').style.display = 'none'; $('hint').style.display = 'none'; planeG.visible = false;
+  $('hud').style.display = 'flex'; $('result').style.display = 'none'; $('testCard').style.display = 'none';
+  $('stopBtn').textContent = 'Stop test';
+  document.querySelectorAll('.tool,#opts button,#opts input').forEach(b => { b.disabled = true; });
+  hud();
+}
+function hud() {
+  const T = S.test;
+  $('hLvl').textContent = S.phase === 'load' ? 'Off' : FAN_NAMES[T.lvl] || 'Off';
+  const at = S.phase === 'load' ? 0 : T.atLvl || 0;
+  $('hTimeL').textContent = S.phase === 'load' ? 'Loading the ball' : 'Time at this speed';
+  $('hTime').textContent = at.toFixed(1) + ' s';
+  $('hHeight').textContent = sim ? cm1(Math.max(0, sim.ballBottom())) + ' cm' : '–';
+}
+function tick() {
+  const T = S.test, dt = 1 / 60;
+  sim.step(dt);
+  T.t += dt;
+  if (T.lean0 === null && sim.firstBreakT >= 0) T.lean0 = sim.lean();
+  if (S.phase === 'load') {
+    if (T.t >= 2) {
+      const H0 = sim.ballBottom(), Hd = S.design.ball[1] - BALL.r;
+      if (H0 < 0.65 * Hd || H0 < 0.01 || !sim.ballSupported()) return finish({ load: true });
+      T.H0 = Math.round(H0 * 1000) / 1000;
+      S.phase = 'fan';
+    }
+  } else if (S.phase === 'fan') {
+    T.fanT += dt;
+    const step = S.settings.step, max = S.settings.max;
+    if (T.mode === 'step') { T.lvl = Math.min(3, 1 + Math.floor(T.fanT / step)); T.atLvl = Math.min(step, T.fanT - (T.lvl - 1) * step); }
+    else { T.lvl = T.lvlSel; T.atLvl = T.fanT; }
+    sim.fan = T.lvl;
+    const bb = sim.ballBottom();
+    if (bb < 0.65 * T.H0 || bb < 0.005) return finish({});
+    if ((T.mode === 'step' && T.fanT >= 3 * step) || (T.mode === 'single' && T.fanT >= max)) return finish({ survived: true });
+  } else if (S.phase === 'after') {
+    T.after += dt;
+    if (T.after > 3) { S.phase = 'done'; sim.fan = 0; }
+  }
+}
+function finish(r) {
+  const T = S.test;
+  if (r.stopped) { S.phase = 'done'; sim.fan = 0; $('stopBtn').textContent = 'Back to building'; showResult(null); return; }
+  const lean = sim.lean(), brokeFirst = T.lean0 !== null && T.lean0 < 15;
+  let what, H = r.load ? 0 : Math.round(T.H0 * 1000) / 10, secs = r.load ? 0 : Math.round(T.atLvl * 10) / 10, lvl = r.load ? 0 : T.lvl;
+  if (r.load) what = brokeFirst ? 'Collapsed under the weight of the ball' : lean < 12 ? 'The ball rolled off' : 'Fell over before the fan started';
+  else if (r.survived) what = 'Still standing at the end';
+  else if (brokeFirst) what = 'Collapsed: tape joints bent or tore';
+  else if (lean < 12) what = 'The ball blew off the top';
+  else what = 'Tipped over';
+  let score, calc;
+  if (r.load) { score = 0; calc = 'The tower didn’t hold the ball up, so this trial scores 0.'; }
+  else if (T.mode === 'step') { score = Math.round(lvl * H * secs); calc = `${lvl} (${FAN_NAMES[lvl]}) × ${H.toFixed(1)} cm × ${secs.toFixed(1)} s = ${score} points`; }
+  else { score = Math.round(H * secs); calc = `${H.toFixed(1)} cm × ${secs.toFixed(1)} s = ${score} points`; }
+  const trial = { n: (S.trials.at(-1)?.n || 0) + 1, h: H, fan: r.load ? '–' : FAN_NAMES[lvl], secs, score, what, rain: T.rain, mode: T.mode };
+  S.trials.push(trial); save(); trialsTable();
+  S.phase = r.survived ? 'done' : 'after';
+  if (r.survived) sim.fan = 0;
+  $('stopBtn').textContent = 'Back to building';
+  showResult(trial, calc);
+}
+function showResult(t, calc) {
+  $('result').style.display = 'block';
+  if (!t) { $('rTrial').textContent = 'Test stopped'; $('rWhat').textContent = 'No result recorded'; $('rH').textContent = $('rL').textContent = $('rT').textContent = '–'; $('rCalc').textContent = 'Press Test again to run a full test.'; return; }
+  $('rTrial').textContent = `Trial ${t.n}${t.rain ? ' · with rain' : ''}`;
+  $('rWhat').textContent = t.what;
+  $('rH').textContent = t.h ? t.h.toFixed(1) + ' cm' : '–';
+  $('rL').textContent = t.fan;
+  $('rT').textContent = t.secs.toFixed(1) + ' s';
+  $('rCalc').textContent = calc;
+}
+function backToBuild() {
+  S.phase = 'build'; sim = null;
+  document.body.classList.remove('busy');
+  $('buildbar').style.display = ''; $('hint').style.display = ''; $('hud').style.display = 'none'; $('testCard').style.display = '';
+  document.querySelectorAll('.tool,#opts button,#opts input').forEach(b => { b.disabled = false; });
+  setPlane(S.plane);
+  rebuild(); panel(); setHint(baseHint());
+}
+const M4 = new THREE.Matrix4();
+function syncSim() {
+  const place = (m, b) => { M4.compose(vec(b.x), tq(b.q), new THREE.Vector3(1, 1, 1)).multiply(body0.get(b)); m.matrix.multiplyMatrices(M4, m.userData.base); };
+  sim.pieces.forEach((pc, k) => pc.bodies.forEach((b, i) => { const m = simParts[k] && simParts[k][i]; if (m) place(m, b); }));
+  for (const s of simStrings) {
+    const m = simParts[s.piece] && simParts[s.piece][0];
+    if (!m) continue;
+    const a = V.add(s.A.b.x, Q.qrot(s.A.b.q, s.A.r)), b = V.add(s.B.b.x, Q.qrot(s.B.b.q, s.B.r));
+    m.matrix.copy(rodMatrix('string', a, b)); m.visible = s.alive;
+  }
+  if (ballMesh && sim.ball) place(ballMesh, sim.ball);
+  sim.joints.forEach((j, i) => {
+    const st = sim.jointState(j), m = simJoints[i];
+    if (!m) return;
+    m.position.set(...st.p);
+    if (st.torn) m.material = MAT.torn; else if (st.creased) m.material = MAT.creased;
+  });
+}
+
+// wind streaks and rain
+const WN = 260, wPos = new Float32Array(WN * 6), wSeed = new Float32Array(WN * 3);
+for (let i = 0; i < WN; i++) { wSeed[i * 3] = Math.random() * 0.8 - 0.36; wSeed[i * 3 + 1] = 0.02 + Math.random() * 0.46; wSeed[i * 3 + 2] = Math.random() * 0.44 - 0.22; }
+const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+const wind = new THREE.LineSegments(wGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }));
+wind.frustumCulled = false; scene.add(wind);
+const RN = 360, rPos = new Float32Array(RN * 6), rSeed = new Float32Array(RN * 3);
+for (let i = 0; i < RN; i++) { rSeed[i * 3] = Math.random() * 0.6 - 0.3; rSeed[i * 3 + 1] = Math.random() * 0.8; rSeed[i * 3 + 2] = Math.random() * 0.5 - 0.25; }
+const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+const rain = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.6 }));
+rain.frustumCulled = false; scene.add(rain);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function effects(dt) {
+  const lvl = sim ? sim.fan : 0;
+  fan.userData.blades.rotation.x += dt * [0, 14, 22, 30][lvl];
+  wind.visible = lvl > 0 && !reduced;
+  if (wind.visible) {
+    const v = [0, 0.8, 1.15, 1.5][lvl], L = 0.02 + 0.015 * lvl;
+    for (let i = 0; i < WN; i++) {
+      let x = wSeed[i * 3] += v * dt * (0.8 + (i % 5) * 0.1);
+      if (x > 0.44) x = wSeed[i * 3] = -0.36;
+      const y = wSeed[i * 3 + 1] + 0.004 * Math.sin(performance.now() / 300 + i), z = wSeed[i * 3 + 2];
+      wPos.set([x, y, z, x + L, y, z], i * 6);
+    }
+    wGeo.attributes.position.needsUpdate = true;
+  }
+  rain.visible = !!(sim && S.test && S.test.rain && S.phase !== 'build') && !reduced;
+  if (rain.visible) {
+    const drift = [0, 0.15, 0.25, 0.35][lvl];
+    for (let i = 0; i < RN; i++) {
+      let y = rSeed[i * 3 + 1] -= 1.6 * dt;
+      if (y < 0) y = rSeed[i * 3 + 1] = 0.8;
+      rSeed[i * 3] += drift * dt; if (rSeed[i * 3] > 0.35) rSeed[i * 3] = -0.3;
+      const x = rSeed[i * 3], z = rSeed[i * 3 + 2];
+      rPos.set([x, y, z, x - drift * 0.02, y + 0.018, z], i * 6);
+    }
+    rGeo.attributes.position.needsUpdate = true;
+  }
+}
+
+// ---------------- main loop ----------------
+let last = performance.now(), acc = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  controls.update();
+  if (sim && S.phase !== 'build' && S.phase !== 'done') {
+    acc += dt * (S.fast ? 2 : 1);
+    let n = 0;
+    while (acc >= 1 / 60 && n < 3) { tick(); acc -= 1 / 60; n++; if (!sim) break; }
+    if (n === 3) acc = 0;
+  }
+  if (sim) { syncSim(); hud(); heightMarker(S.phase === 'build' ? null : sim.ball ? sim.ball.x : null); }
+  else heightMarker(S.design.ball);
+  effects(dt);
+  if (S.phase === 'build' && lastMove && tip.style.display === 'block' && S.hover && S.hover.p) {
+    const s = screen(S.tool !== 'tape' && S.start && S.tool in MAXLEN ? (proposal(S.hover)?.piece?.b || S.hover.p) : S.hover.p);
+    tip.style.left = s[0] + 'px'; tip.style.top = s[1] + 'px';
+  }
+  renderer.render(scene, camera);
+}
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}).observe(view);
+
+// ---------------- start ----------------
+function start(data) {
+  const src = data && data.design ? data : store;
+  if (src.design && Array.isArray(src.design.pieces)) S.design = { pieces: src.design.pieces, ball: src.design.ball || null, wraps: src.design.wraps || {} };
+  if (Array.isArray(src.trials)) S.trials = src.trials;
+  $('loading').remove();
+  setPlane(0);
+  rebuild(); panel(); selectTool('straw');
+  let seen = false;
+  try { seen = localStorage.getItem(KEY + '-help') === '1'; localStorage.setItem(KEY + '-help', '1'); } catch (e) { seen = true; }
+  if (!seen && !S.design.pieces.length) $('helpDlg').showModal();
+  requestAnimationFrame(loop);
+  window.__ht = { S, sim: () => sim, startTest, selectTool, commit, rebuild, panel, camera, controls };
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}
+
+</script>
+</body>
+</html>

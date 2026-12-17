@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-City Weather Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Lexend:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#1f72d6,#0f2a55);--sky2:light-dark(#5aa9f0,#183f7a);
+--bg:light-dark(#eef6ff,#0b1630);--card:light-dark(#fff,#13234a);--ink:light-dark(#10213f,#eaf1ff);
+--mute:light-dark(#50607d,#a8b8d8);--line:light-dark(#cfdff3,#2a3f6e);--sun:#ffd23f;--accent:light-dark(#e4572e,#ff8a5c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,Verdana,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff;position:relative;overflow:hidden}
+header .wrap{padding-top:28px;padding-bottom:28px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+header p{margin:8px 0 0;font-size:17px;max-width:60ch;opacity:.95}
+header .wrap>svg{width:170px;height:auto;flex:none}
+.clouds{width:100%}
+@media(max-width:600px){header .wrap>svg{display:none}}
+.clouds{position:absolute;inset:auto 0 -2px 0;height:34px;color:var(--bg)}
+main{padding:24px 0 48px}
+.search{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px}
+.search label{font-weight:800;align-self:center}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+input,select{border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+input{flex:1 1 220px}
+button{border:0;background:var(--sky);color:#fff;font-weight:800;padding:8px 18px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#results{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#results:empty{display:none}
+#results button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:600}
+.cities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:20px}
+.city{background:var(--card);border-radius:20px;border:2px solid var(--line);overflow:hidden}
+.top{padding:18px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top .tag{font-size:13px;font-weight:800;color:var(--accent)}
+.top h2{font-size:clamp(26px,3.6vw,36px)}
+.top .where{color:var(--mute)}
+.now{display:flex;align-items:center;gap:12px}
+.now svg{width:64px;height:64px}
+.big{font:800 52px/1 Lexend,Verdana,sans-serif}
+.big small{font-size:16px;color:var(--mute);display:block;font-weight:600;margin-top:4px}
+.cond{color:var(--mute);font-weight:600}
+.times{display:flex;gap:18px;flex-wrap:wrap;padding:0 20px 12px;color:var(--mute);font-size:15px}
+.times b{color:var(--ink)}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0;border-top:2px solid var(--line)}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cell .h{padding:6px 10px;font-size:13px;font-weight:800;line-height:1.2;min-height:44px;display:flex;align-items:center}
+.cell .v{padding:8px 10px;font-weight:800;font-size:19px}
+.cell .v small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;padding:12px 20px;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.empty{padding:40px 24px;text-align:center;color:var(--mute)}
+.empty svg{width:90px;opacity:.7}
+section{margin-top:36px}
+section>h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+section>p{margin:0 0 14px;color:var(--mute);max-width:75ch}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.fact{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.fact .n{font:800 34px/1.1 Lexend,Verdana,sans-serif;color:var(--sky)}
+:root .fact .n{color:light-dark(#1f72d6,#7fb8ff)}
+.fact p{margin:6px 0 0}
+.globe{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.globe svg{width:100%;height:auto;max-height:420px;display:block}
+.season{background:var(--sun);color:#10213f;border-radius:16px;padding:16px 18px;margin-top:16px;font-size:17px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.controls label{display:flex;flex-direction:column;font-weight:800;font-size:14px;gap:4px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border-radius:0;background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--sky);color:#fff}
+.scroll{overflow-x:auto;background:var(--card);border:2px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;line-height:1.2;padding:8px;text-align:left;vertical-align:bottom}
+td{padding:7px 8px;border-top:1px solid var(--line);white-space:nowrap;font-weight:600}
+tr.today td{background:light-dark(#fff6cf,#2a3a1a)}
+td button{min-height:36px;padding:4px 10px;font-size:14px}
+.chart{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.chart svg{width:100%;height:260px;display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px;padding:20px 0 40px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>Two-City Weather Tracker</h1>
+   <p>Record today's weather for Augusta, GA and your chosen city. Every box below matches a column on your weather log.</p>
+  </div>
+  <svg viewBox="0 0 170 120" aria-hidden="true">
+   <g stroke="#ffd23f" stroke-width="5" stroke-linecap="round">
+    <line x1="70" y1="6" x2="70" y2="18"/><line x1="30" y1="46" x2="18" y2="46"/><line x1="42" y1="18" x2="50" y2="26"/><line x1="98" y1="18" x2="90" y2="26"/><line x1="42" y1="74" x2="50" y2="66"/>
+   </g>
+   <circle cx="70" cy="46" r="22" fill="#ffd23f"/>
+   <path d="M60 100a22 22 0 0 1 8-42 30 30 0 0 1 56-6 22 22 0 0 1 30 24 18 18 0 0 1-6 24z" fill="#fff"/>
+  </svg>
+ </div>
+ <svg class="clouds" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 34V20c40-14 80-14 120 0s80-18 130-4 90-16 140 0 80-14 130-2 90-16 140 2 90-14 130-2 80-18 130 0 90-14 130 0 80-12 130 2V34z"/></svg>
+</header>
+
+<main class="wrap">
+ <form class="search" id="searchForm">
+  <label for="q">Find your city</label>
+  <input id="q" type="search" placeholder="Try Tokyo, Cape Town, Reykjavik…" autocomplete="off">
+  <button type="submit">Search</button>
+  <div id="results" aria-live="polite"></div>
+ </form>
+
+ <div class="cities">
+  <article class="city" id="cardA"><div class="empty">Loading Augusta's weather…</div></article>
+  <article class="city" id="cardB">
+   <div class="empty">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="5"/><ellipse cx="50" cy="50" rx="18" ry="40" fill="none" stroke="currentColor" stroke-width="4"/><line x1="10" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="4"/></svg>
+    <h3>Pick a city anywhere on Earth</h3>
+    <p>Type its name in the search box above. Your choice is remembered on this device.</p>
+   </div>
+  </article>
+ </div>
+
+ <section id="cmpSec" hidden>
+  <h2>Compare the two cities</h2>
+  <p>Look for patterns. Why might one city be warmer, or have longer days, than the other?</p>
+  <div class="compare" id="compare"></div>
+  <div class="season" id="season"></div>
+  <div class="globe">
+   <h3 style="font-size:18px;margin-bottom:8px">Where are they on the globe?</h3>
+   <svg id="globe" viewBox="0 0 800 400" role="img" aria-label="World map grid showing both cities"></svg>
+  </div>
+ </section>
+
+ <section>
+  <h2>Lost your sheet? Look up the last 30 days</h2>
+  <p>Choose the city and the time you usually record. The table fills in every column for each day. Today's row is highlighted.</p>
+  <div class="controls">
+   <div><div style="font-weight:800;font-size:14px;margin-bottom:4px">City</div>
+    <div class="seg" id="histCity"><button type="button" data-c="A" aria-pressed="true">Augusta</button><button type="button" data-c="B" aria-pressed="false" id="histB">My city</button></div></div>
+   <label for="hour">Time I record (Augusta time)
+    <select id="hour"></select></label>
+  </div>
+  <div class="chart">
+   <div class="legend" id="legend"></div>
+   <svg id="chart" role="img" aria-label="Daily high and low temperatures for the last 30 days"></svg>
+  </div>
+  <div class="scroll"><table id="hist"></table></div>
+ </section>
+
+ <footer>Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (national weather services' models; values can differ slightly from a TV forecast). Moonrise and moon phase are calculated from the Moon's orbit. Barometric pressure is sea-level pressure in inches of mercury.</footer>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const AUG={name:'Augusta',admin1:'Georgia',country:'United States',latitude:33.4735,longitude:-82.0105};
+let A=null,B=null,histWhich='A';
+
+/* worksheet column colors */
+const COLS=[
+ ['date','Date','#8e7cc3','#fff'],['time','Time here (Augusta)','#b4a7d6','#10213f'],['temp','Current temp °F','#7b68c9','#fff'],
+ ['wind','Wind speed & direction','#5b4aa0','#fff'],['hi','Hi °F','#e8232a','#fff'],['lo','Low °F','#2443e0','#fff'],
+ ['precip','Precip inches','#14e0e8','#10213f'],['hum','Humidity %','#e91ee0','#fff'],['pres','Barometric pressure','#27531c','#fff'],
+ ['rise','Sunrise AM','#ffef00','#10213f'],['set','Sunset PM','#ff9800','#10213f'],['day','Day length (total min)','#ffffff','#10213f'],
+ ['moon','Moonrise AM or PM','#000','#fff'],['phase','Moon phase','#8a8a8a','#fff']];
+
+/* ---------- weather codes ---------- */
+const WMO={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'};
+function icon(code,day){
+ const sun=day?'<circle cx="26" cy="24" r="12" fill="#ffd23f"/>':'<path d="M32 10a14 14 0 1 0 10 24 12 12 0 0 1-10-24z" fill="#ffe27a"/>';
+ const cloud=(f)=>`<path d="M16 50a10 10 0 0 1 2-20 14 14 0 0 1 27-3 11 11 0 0 1 9 23z" fill="${f}"/>`;
+ let x='';
+ if(code<=1)x=sun;
+ else if(code===2)x=sun+cloud('#dfe8f5');
+ else if(code===3||code===45||code===48)x=cloud('#9fb0c8');
+ else if(code>=71&&code<=77||code===85||code===86)x=cloud('#b8c6da')+'<g fill="#fff" stroke="#7fa6d8" stroke-width="1"><circle cx="22" cy="57" r="3"/><circle cx="34" cy="60" r="3"/><circle cx="46" cy="57" r="3"/></g>';
+ else if(code>=95)x=cloud('#7d8aa3')+'<path d="M34 50l-6 10h7l-4 9 12-13h-7l4-6z" fill="#ffd23f"/>';
+ else x=cloud('#a8b8cf')+'<g stroke="#2f7de1" stroke-width="3" stroke-linecap="round"><line x1="22" y1="54" x2="19" y2="61"/><line x1="34" y1="54" x2="31" y2="61"/><line x1="46" y1="54" x2="43" y2="61"/></g>';
+ return `<svg viewBox="0 0 64 64" aria-hidden="true">${x}</svg>`;
+}
+
+/* ---------- formatting ---------- */
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const compass=d=>DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+function t12(h,m){const ap=h<12?'AM':'PM';const hh=h%12||12;return `${hh}:${String(m).padStart(2,'0')} ${ap}`}
+const isoTime=s=>{const h=+s.slice(11,13),m=+s.slice(14,16);return {h,m,txt:t12(h,m)}};
+const mins=s=>+s.slice(11,13)*60+ +s.slice(14,16);
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const niceDate=s=>{const [y,m,d]=s.split('-').map(Number);return `${MONTHS[m-1]} ${d}`};
+const r0=x=>x==null?'—':Math.round(x);
+const inHg=hpa=>hpa==null?'—':(hpa*0.0295300).toFixed(2);
+
+/* ---------- moon (standard low-precision orbital formulas) ---------- */
+const PI=Math.PI,rad=PI/180,dayMs=864e5,J1970=2440588,J2000=2451545,e=rad*23.4397;
+const {sin,cos,tan,asin,atan2,acos,sqrt,abs}=Math;
+const toDays=ms=>ms/dayMs-0.5+J1970-J2000;
+const ra=(l,b)=>atan2(sin(l)*cos(e)-tan(b)*sin(e),cos(l));
+const dec=(l,b)=>asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(l));
+function sunC(d){const M=rad*(357.5291+0.98560028*d);const C=rad*(1.9148*sin(M)+0.02*sin(2*M)+0.0003*sin(3*M));const L=M+C+rad*102.9372+PI;return {dec:dec(L,0),ra:ra(L,0)}}
+function moonC(d){const L=rad*(218.316+13.176396*d),M=rad*(134.963+13.064993*d),F=rad*(93.272+13.229350*d);const l=L+rad*6.289*sin(M),b=rad*5.128*sin(F);return {ra:ra(l,b),dec:dec(l,b),dist:385001-20905*cos(M)}}
+function moonAlt(ms,lat,lng){const d=toDays(ms),c=moonC(d),phi=rad*lat;const H=rad*(280.16+360.9856235*d)+rad*lng-c.ra;let h=asin(sin(phi)*sin(c.dec)+cos(phi)*cos(c.dec)*cos(H));const hh=h<0?0:h;return h+0.0002967/tan(hh+0.00312536/(hh+0.08901179))}
+function moonPhase(ms){const d=toDays(ms),s=sunC(d),m=moonC(d),sd=149598000;
+ const phi=acos(sin(s.dec)*sin(m.dec)+cos(s.dec)*cos(m.dec)*cos(s.ra-m.ra));
+ const inc=atan2(sd*sin(phi),m.dist-sd*cos(phi));
+ const ang=atan2(cos(s.dec)*sin(s.ra-m.ra),sin(s.dec)*cos(m.dec)-cos(s.dec)*sin(m.dec)*cos(s.ra-m.ra));
+ return {frac:(1+cos(inc))/2,phase:0.5+0.5*inc*(ang<0?-1:1)/PI}}
+function phaseName(p){return p<0.034||p>0.966?'New Moon':p<0.216?'Waxing Crescent':p<0.284?'First Quarter':p<0.466?'Waxing Gibbous':p<0.534?'Full Moon':p<0.716?'Waning Gibbous':p<0.784?'Last Quarter':'Waning Crescent'}
+function moonrise(startMs,lat,lng){ // startMs = local midnight (as UTC ms); returns hours after midnight or null
+ const hc=0.133*rad,at=h=>moonAlt(startMs+h*36e5,lat,lng)-hc;let h0=at(0),rise=null;
+ for(let i=1;i<=24;i+=2){const h1=at(i),h2=at(i+1);const a=(h0+h2)/2-h1,b=(h2-h0)/2,xe=-b/(2*a),ye=(a*xe+b)*xe+h1,dd=b*b-4*a*h1;let n=0,x1=0,x2=0;
+  if(dd>=0){const dx=sqrt(dd)/(abs(a)*2);x1=xe-dx;x2=xe+dx;if(abs(x1)<=1)n++;if(abs(x2)<=1)n++;if(x1<-1)x1=x2}
+  if(n===1){if(h0<0){rise=i+x1;break}}else if(n===2){rise=i+(ye<0?x2:x1);break}
+  h0=h2}
+ return rise}
+function moonPic(p,size=22){ // simple phase drawing
+ const r=size/2-1,c=size/2,k=cos(2*PI*p);const waxing=p<0.5;
+ const sweepOuter=waxing?1:0;const rx=abs(k)*r;const sweepInner=(k>0)===waxing?0:1;
+ const lit=`M${c} ${c-r}A${r} ${r} 0 0 ${sweepOuter} ${c} ${c+r}A${rx} ${r} 0 0 ${sweepInner} ${c} ${c-r}z`;
+ return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="${c}" cy="${c}" r="${r}" fill="#333" stroke="#888"/><path d="${lit}" fill="#f4f1d8"/></svg>`}
+
+/* ---------- data ---------- */
+async function getWeather(p){
+ const u='https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+
+ '&current=temperature_2m,relative_humidity_2m,precipitation,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code,is_day'+
+ '&hourly=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code'+
+ '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset'+
+ '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&past_days=31&forecast_days=2';
+ const r=await fetch(u);if(!r.ok)throw new Error('Weather service error '+r.status);
+ return {...p,w:await r.json()}}
+
+/* Build one worksheet row for a city at a local ISO hour "YYYY-MM-DDTHH:MM" */
+function rowFor(c,localIso,augTime,useCurrent){
+ const w=c.w,off=w.utc_offset_seconds,date=localIso.slice(0,10);
+ const di=w.daily.time.indexOf(date);const hi=w.hourly.time.indexOf(localIso.slice(0,13)+':00');
+ const cur=w.current;
+ const g=(k)=>useCurrent?cur[k]:(hi>=0?w.hourly[k][hi]:null);
+ const temp=g('temperature_2m'),ws=g('wind_speed_10m'),wd=g('wind_direction_10m'),hum=g('relative_humidity_2m'),pr=g('pressure_msl'),code=g('weather_code');
+ let trend='';
+ const hi3=(useCurrent?w.hourly.time.indexOf(cur.time.slice(0,13)+':00'):hi);
+ if(hi3>=3&&pr!=null){const d=pr-w.hourly.pressure_msl[hi3-3];trend=d>0.7?'rising':d<-0.7?'falling':'steady'}
+ const sr=di>=0?w.daily.sunrise[di]:null,ss=di>=0?w.daily.sunset[di]:null;
+ const total=sr&&ss?mins(ss)-mins(sr):null;
+ const [y,m,d]=date.split('-').map(Number);const mid=Date.UTC(y,m-1,d)-off*1000;
+ const mr=moonrise(mid,c.latitude,c.longitude);
+ let moonTxt='No moonrise';if(mr!=null){const t=Math.round(mr*60);moonTxt=t12(Math.floor(t/60)%24,t%60)}
+ const momentMs=Date.UTC(y,m-1,d,+localIso.slice(11,13),+localIso.slice(14,16))-off*1000;
+ const ph=moonPhase(momentMs);
+ return {date,dateTxt:niceDate(date),time:augTime,localTime:isoTime(localIso).txt,temp,tempC:temp==null?null:(temp-32)*5/9,
+  wind:ws==null?'—':`${compass(wd)} ${Math.round(ws)} mph`,windDeg:wd,
+  hi:di>=0?w.daily.temperature_2m_max[di]:null,lo:di>=0?w.daily.temperature_2m_min[di]:null,
+  precip:di>=0?w.daily.precipitation_sum[di]:null,hum,pres:pr,trend,
+  rise:sr?isoTime(sr).txt:'—',set:ss?isoTime(ss).txt:'—',total,
+  dayTxt:total==null?'':`${Math.floor(total/60)} h × 60 + ${total%60} min`,
+  moon:moonTxt,phase:phaseName(ph.phase),phaseVal:ph.phase,illum:Math.round(ph.frac*100),code,isDay:useCurrent?cur.is_day:1}}
+
+function rowText(r){return [r.dateTxt,r.time,r0(r.temp),r.wind,r0(r.hi),r0(r.lo),r.precip==null?'—':r.precip.toFixed(2),r0(r.hum),inHg(r.pres),r.rise,r.set,r.total??'—',r.moon,r.phase].join('\t')}
+
+function cellsHTML(r,live){
+ const v={date:r.dateTxt,time:r.time,temp:r0(r.temp),wind:r.wind,hi:r0(r.hi),lo:r0(r.lo),
+  precip:r.precip==null?'—':r.precip.toFixed(2),hum:r0(r.hum),pres:inHg(r.pres),rise:r.rise,set:r.set,day:r.total??'—',moon:r.moon,phase:r.phase};
+ const sub={temp:r.tempC==null?'':Math.round(r.tempC)+' °C',precip:live?'today so far':'day total',pres:r.trend?'in Hg, '+r.trend:'in Hg',day:r.dayTxt,phase:r.illum+'% lit',moon:'local time',time:'local there: '+r.localTime};
+ return COLS.map(([k,label,bg,fg])=>`<div class="cell"><div class="h" style="background:${bg};color:${fg}">${label}</div><div class="v">${k==='phase'?moonPic(r.phaseVal):''}${esc(v[k])}${sub[k]?`<small>${esc(sub[k])}</small>`:''}</div></div>`).join('')}
+
+function augNow(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});return f.format(new Date())}
+function cityNow(tz){try{return new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date())}catch(e){return ''}}
+
+function renderCard(el,c,tag){
+ const w=c.w,cur=w.current;
+ const r=rowFor(c,cur.time,augNow(),true);
+ c.now=r;
+ el.innerHTML=`<div class="top"><div><div class="tag">${tag}</div><h2>${esc(c.name)}</h2><div class="where">${esc([c.admin1,c.country].filter(Boolean).join(', '))}</div></div>
+  <div class="now">${icon(r.code,r.isDay)}<div class="big">${r0(r.temp)}°F<small>${esc(WMO[r.code]||'')}</small></div></div></div>
+  <div class="times"><span>Local time there: <b>${esc(cityNow(w.timezone))}</b></span><span>Augusta time: <b>${esc(augNow())}</b></span><span>Latitude <b>${Math.abs(c.latitude).toFixed(1)}° ${c.latitude>=0?'N':'S'}</b></span></div>
+  <div class="sheet">${cellsHTML(r,true)}</div>
+  <div class="bar"><button type="button" class="copy">Copy this row</button><button type="button" class="ghost refresh">Refresh</button>${tag==='Your city'?'<button type="button" class="ghost change">Change city</button>':''}<span class="note">Data updated ${esc(isoTime(cur.time).txt)} local time</span></div>`;
+ el.querySelector('.copy').onclick=()=>copy(rowText(r));
+ el.querySelector('.refresh').onclick=()=>refresh(tag==='Your city'?'B':'A');
+ const ch=el.querySelector('.change');if(ch)ch.onclick=()=>{$('q').focus();window.scrollTo({top:0,behavior:'smooth'})};
+}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Row copied')}catch(e){toast('Copy not allowed here')}}
+
+/* ---------- compare ---------- */
+function miles(a,b){const R=3958.8,dl=(b.latitude-a.latitude)*rad,dn=(b.longitude-a.longitude)*rad;const x=sin(dl/2)**2+cos(a.latitude*rad)*cos(b.latitude*rad)*sin(dn/2)**2;return 2*R*asin(sqrt(x))}
+function renderCompare(){
+ if(!A||!B||!A.now||!B.now){$('cmpSec').hidden=true;return}
+ $('cmpSec').hidden=false;
+ const a=A.now,b=B.now,nm=esc(B.name);
+ const dt=Math.round(b.temp)-Math.round(a.temp),dd=(b.total??0)-(a.total??0);
+ const hrs=(B.w.utc_offset_seconds-A.w.utc_offset_seconds)/3600;
+ const facts=[
+  [`${Math.abs(dt)}°F`,dt===0?`Same temperature right now.`:`${nm} is <b>${dt>0?'warmer':'colder'}</b> than Augusta right now.`],
+  [`${Math.abs(dd)} min`,dd===0?'Same amount of daylight today.':`${nm} gets <b>${dd>0?'more':'less'}</b> daylight today (${b.total} vs ${a.total} minutes).`],
+  [`${Math.round(miles(A,B)).toLocaleString()} mi`,`Straight-line distance from Augusta to ${nm}.`],
+  [`${hrs===0?'0':(hrs>0?'+':'')+hrs} h`,hrs===0?'Same time zone as Augusta.':`${nm} is ${Math.abs(hrs)} hour${Math.abs(hrs)===1?'':'s'} <b>${hrs>0?'ahead of':'behind'}</b> Augusta.`]];
+ $('compare').innerHTML=facts.map(([n,t])=>`<div class="fact"><div class="n">${n}</div><p>${t}</p></div>`).join('');
+ const mo=new Date().getMonth();const northTilt=mo>=3&&mo<=8;
+ const hemi=l=>l>=0?'Northern':'Southern';
+ let s;
+ if(abs(B.latitude)<23.5)s=`${nm} is in the <b>tropics</b> (between 23.5° N and 23.5° S). The Sun is high in the sky there all year, so its day length and temperatures change much less from season to season than Augusta's.`;
+ else if((B.latitude>=0)!==(A.latitude>=0))s=`${nm} is in the <b>${hemi(B.latitude)} Hemisphere</b>, Augusta is in the Northern. Right now Earth's axis tilts the <b>${northTilt?'Northern':'Southern'} Hemisphere</b> toward the Sun, so it's ${northTilt?'summer':'winter'} in Augusta and ${northTilt?'winter':'summer'} in ${nm}. Watch the day lengths move in opposite directions over the month!`;
+ else s=`Both cities are in the <b>${hemi(B.latitude)} Hemisphere</b>, so they share the same seasons. ${nm} is ${abs(B.latitude)>abs(A.latitude)?'farther from':'closer to'} the equator than Augusta, so its day length changes ${abs(B.latitude)>abs(A.latitude)?'more':'less'} over the year.`;
+ $('season').innerHTML=s;
+ drawGlobe();
+}
+function drawGlobe(){
+ const W=800,H=400,X=l=>(l+180)/360*W,Y=l=>(90-l)/180*H;
+ let g=`<rect width="${W}" height="${H}" rx="12" style="fill:var(--bg)"/>`;
+ for(let lo=-180;lo<=180;lo+=30)g+=`<line x1="${X(lo)}" y1="0" x2="${X(lo)}" y2="${H}" stroke="var(--line)"/>`;
+ for(let la=-60;la<=60;la+=30)g+=`<line x1="0" y1="${Y(la)}" x2="${W}" y2="${Y(la)}" stroke="var(--line)"/>`;
+ const lines=[[0,'Equator','var(--accent)',3],[23.44,'Tropic of Cancer','#e3a500',2],[-23.44,'Tropic of Capricorn','#e3a500',2],[66.56,'Arctic Circle','#2f7de1',2],[-66.56,'Antarctic Circle','#2f7de1',2]];
+ lines.forEach(([la,t,c,w])=>{g+=`<line x1="0" y1="${Y(la)}" x2="${W}" y2="${Y(la)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${la?'8 6':''}"/><text x="8" y="${Y(la)-6}" font-size="15" fill="var(--mute)" font-weight="600">${t}</text>`});
+ [[A,'#e4572e'],[B,'#1f72d6']].forEach(([c,col])=>{const x=X(c.longitude),y=Y(c.latitude),right=x<W-170;
+  g+=`<circle cx="${x}" cy="${y}" r="9" fill="${col}" stroke="#fff" stroke-width="3"/><text x="${right?x+14:x-14}" y="${y+6}" text-anchor="${right?'start':'end'}" font-size="18" font-weight="800" fill="var(--ink)">${esc(c.name)}</text>`});
+ $('globe').innerHTML=g;
+}
+
+/* ---------- history ---------- */
+const hourSel=$('hour');
+for(let h=6;h<=21;h++)hourSel.insertAdjacentHTML('beforeend',`<option value="${h}">${t12(h,0)}</option>`);
+hourSel.value=store.get('wt-hour')??14;
+hourSel.onchange=()=>{store.set('wt-hour',+hourSel.value);renderHist()};
+$('histCity').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c==='B'&&!B){toast('Search for your city first');return}histWhich=b.dataset.c;renderHist()});
+
+function histRows(c){
+ // Augusta local date+hour -> that moment in the city's local time
+ const aOff=A.w.utc_offset_seconds,cOff=c.w.utc_offset_seconds,h=+hourSel.value;
+ const today=A.w.current.time.slice(0,10);const [y,m,d]=today.split('-').map(Number);
+ const rows=[];
+ for(let k=0;k<=30;k++){
+  const utc=Date.UTC(y,m-1,d-k,h)-aOff*1000;
+  const augDate=new Date(Date.UTC(y,m-1,d-k)).toISOString().slice(0,10);
+  const loc=new Date(utc+cOff*1000).toISOString().slice(0,16);
+  if(c.w.hourly.time.indexOf(loc.slice(0,13)+':00')<0)continue;
+  const r=rowFor(c,loc,t12(h,0),false);r.augDate=augDate;r.dateTxt=niceDate(augDate);
+  rows.push(r)}
+ return rows}
+
+function renderHist(){
+ document.querySelectorAll('#histCity button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===histWhich));
+ $('histB').textContent=B?B.name:'My city';
+ if(!A)return;
+ const c=histWhich==='B'&&B?B:A;
+ const rows=histRows(c);const today=A.w.current.time.slice(0,10);
+ const head=COLS.map(([k,l,bg,fg])=>`<th style="background:${bg};color:${fg}">${l}</th>`).join('')+'<th></th>';
+ $('hist').innerHTML=`<thead><tr>${head}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.augDate===today?'today':''}"><td>${esc(r.dateTxt)}</td><td>${esc(r.time)}</td><td>${r0(r.temp)}</td><td>${esc(r.wind)}</td><td>${r0(r.hi)}</td><td>${r0(r.lo)}</td><td>${r.precip==null?'—':r.precip.toFixed(2)}</td><td>${r0(r.hum)}</td><td>${inHg(r.pres)}</td><td>${r.rise}</td><td>${r.set}</td><td>${r.total??'—'}</td><td>${esc(r.moon)}</td><td>${moonPic(r.phaseVal,18)}${r.phase}</td><td><button type="button" data-i="${i}">Copy</button></td></tr>`).join('')}</tbody>`;
+ $('hist').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>copy(rowText(rows[+b.dataset.i])));
+ drawChart();
+}
+
+function dailySeries(c){
+ const w=c.w,today=w.current.time.slice(0,10),out=[];
+ w.daily.time.forEach((t,i)=>{if(t<=today)out.push({t,hi:w.daily.temperature_2m_max[i],lo:w.daily.temperature_2m_min[i]})});
+ return out.slice(-31)}
+function drawChart(){
+ const svg=$('chart');const W=svg.clientWidth||600,H=260,pl=40,pr=12,pt=14,pb=30;
+ const sets=[[A,'#e4572e']];if(B)sets.push([B,'#1f72d6']);
+ const data=sets.map(([c,col])=>({c,col,s:dailySeries(c)}));
+ const all=data.flatMap(d=>d.s.flatMap(p=>[p.hi,p.lo])).filter(v=>v!=null);
+ if(!all.length){svg.innerHTML='';return}
+ let mn=Math.floor(Math.min(...all)/10)*10,mx=Math.ceil(Math.max(...all)/10)*10;if(mx===mn)mx+=10;
+ const n=Math.max(...data.map(d=>d.s.length));
+ const x=i=>pl+i/(n-1||1)*(W-pl-pr),y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+ let g='';
+ for(let v=mn;v<=mx;v+=10)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}°</text>`;
+ const s0=data[0].s;const step=Math.ceil(n/(W<500?4:7));
+ s0.forEach((p,i)=>{if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${niceDate(p.t)}</text>`});
+ data.forEach(d=>{
+  const path=k=>d.s.map((p,i)=>p[k]==null?'':`${i?'L':'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join('');
+  g+=`<path d="${path('hi')}" fill="none" stroke="${d.col}" stroke-width="3" stroke-linejoin="round"/><path d="${path('lo')}" fill="none" stroke="${d.col}" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/>`});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+ $('legend').innerHTML=data.map(d=>`<span><i style="background:${d.col}"></i>${esc(d.c.name)} high</span><span><i style="background:repeating-linear-gradient(90deg,${d.col} 0 5px,transparent 5px 10px)"></i>${esc(d.c.name)} low</span>`).join('')+'<span style="color:var(--mute)">Daily temperatures, °F</span>';
+}
+const ro=new ResizeObserver(()=>{if(A)drawChart()});ro.observe($('chart'));
+
+/* ---------- search ---------- */
+$('searchForm').addEventListener('submit',async e=>{
+ e.preventDefault();const q=$('q').value.trim();if(!q)return;
+ const box=$('results');box.innerHTML='<span class="note">Searching…</span>';
+ try{
+  const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name='+encodeURIComponent(q));
+  const j=await r.json();const list=j.results||[];
+  if(!list.length){box.innerHTML='<span class="note">No places found. Check the spelling, or try a bigger nearby city.</span>';return}
+  box.innerHTML='';
+  list.forEach(p=>{const b=document.createElement('button');b.type='button';
+   b.textContent=[p.name,p.admin1,p.country].filter(Boolean).join(', ');
+   b.onclick=()=>{box.innerHTML='';$('q').value='';choose({name:p.name,admin1:p.admin1||'',country:p.country||'',latitude:p.latitude,longitude:p.longitude})};
+   box.appendChild(b)});
+ }catch(err){box.innerHTML='<span class="note">Could not reach the city search. Check the internet connection and try again.</span>'}
+});
+
+async function choose(p){
+ store.set('wt-city',p);
+ $('cardB').innerHTML='<div class="empty">Loading '+esc(p.name)+'…</div>';
+ try{B=await getWeather(p);renderCard($('cardB'),B,'Your city');histWhich='B';renderHist();renderCompare()}
+ catch(e){$('cardB').innerHTML='<div class="empty">Could not load weather for '+esc(p.name)+'. Try again in a minute.</div>'}
+}
+async function refresh(which){
+ try{
+  if(which==='A'){A=await getWeather(AUG);renderCard($('cardA'),A,'Our city')}
+  else if(B){B=await getWeather(B);renderCard($('cardB'),B,'Your city')}
+  renderHist();renderCompare();toast('Updated')}catch(e){toast('Could not update')}
+}
+
+(async()=>{
+ try{A=await getWeather(AUG);renderCard($('cardA'),A,'Our city');renderHist()}
+ catch(e){$('cardA').innerHTML='<div class="empty">Could not reach the weather service. Check the internet connection and reload the page.</div>'}
+ const saved=store.get('wt-city');if(saved&&A)await choose(saved);
+})();
+}
+</script>
+</body>
+</html>
